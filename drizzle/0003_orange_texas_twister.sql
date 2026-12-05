@@ -1,0 +1,1 @@
+ALTER TABLE `daily_notes` ADD `image_widths` text DEFAULT '{}' NOT NULL;

@@ -1,0 +1,9 @@
+{
+  "worker_name": "twilight-disk-e9f2",
+  "public_origin": "https://twilight-disk-e9f2.ykjmc1999y25.workers.dev",
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://calm-cherry-8aea.cloudflareaccess.com",
+    "ACCESS_AUD": "b8029fa5110da81cac647f6c4801758dc2ddd9bef6c0f1dfd89cabc7bebc5c28"
+  },
+  "note": "Deployment reference only. Set ACCESS_ALLOWED_EMAILS to the confirmed owner email in the Worker environment. No production deployment or data migration has been performed."
+}

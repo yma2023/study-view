@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791016074324,
+      "tag": "0000_wandering_bulldozer",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794122985479,
+      "tag": "0001_first_puck",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794124460677,
+      "tag": "0002_classy_black_tom",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1794125626182,
+      "tag": "0003_orange_texas_twister",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796436027807,
+      "tag": "0004_dear_sphinx",
+      "breakpoints": true
+    }
+  ]
+}

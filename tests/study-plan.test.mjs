@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { planReviews, addDays, validDate } from "../lib/study-plan.ts";
+const notes = [{ date: "2026-12-01", title: "単語" }];
+test("initial plan preserves the existing 1/3/7/14/30 day schedule", () => {
+  assert.deepEqual(planReviews(notes, []).map(r => r.scheduled), ["2026-12-02", "2026-12-04", "2026-12-08", "2026-12-15", "2026-12-31"]);
+});
+test("missed review remains in history and postpones remaining reviews", () => {
+  const events = [{ id: "2026-12-01:0:2026-12-02", source: "2026-12-01", step: 0, scheduled: "2026-12-02", status: "missed", nextDate: "2026-12-06" }];
+  let plan = planReviews(notes, events);
+  assert.equal(plan[0].status, "missed");
+  assert.deepEqual(plan.filter(r => r.status === "pending").map(r => r.scheduled), ["2026-12-06", "2026-12-08", "2026-12-12", "2026-12-19", "2027-01-04"]);
+  events.push({ id: "2026-12-01:0:2026-12-06", source: "2026-12-01", step: 0, scheduled: "2026-12-06", status: "missed", nextDate: "2026-12-07" });
+  plan = planReviews(notes, events);
+  assert.equal(plan.filter(r => r.status === "missed").length, 2);
+  assert.equal(plan.find(r => r.status === "pending").scheduled, "2026-12-07");
+});
+test("late completion shifts remaining dates from the actual completion day", () => {
+  const plan = planReviews(notes, [{ id: "2026-12-01:0:2026-12-02", source: "2026-12-01", step: 0, scheduled: "2026-12-02", status: "done", nextDate: "2026-12-05" }]);
+  assert.equal(plan[0].status, "done");
+  assert.equal(plan[1].scheduled, "2026-12-07");
+});
+test("calendar arithmetic handles leap years and rejects impossible dates", () => {
+  assert.equal(addDays("2028-02-28", 1), "2028-02-29");
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(validDate("2026-02-30"), false);
+  assert.equal(validDate("2028-02-29"), true);
+});
