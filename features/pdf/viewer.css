@@ -6,7 +6,7 @@ container-type:inline-size;container-name:pdf-panel;
 /* The PDF owns the viewport; only the compact controls reserve height. */
 &{height:100dvh;overflow:hidden;background:#dad8d1}
 &:fullscreen{width:100vw;height:100dvh}
-.workspace{height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);position:relative}
+.workspace{height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) 40px;grid-template-columns:minmax(0,1fr);position:relative;transition:grid-template-rows .18s ease}
 .workspace.review-open{grid-template-rows:minmax(0,1fr) 92px}
 .viewer-section{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:#dad8d1;container-type:inline-size;container-name:viewer}
 .viewer-toolbar{height:48px;min-height:48px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:nowrap;gap:2px;padding:2px 4px}
@@ -65,9 +65,6 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-bookmark{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:32px;height:36px;padding:3px;border:0;border-radius:4px;background:#fffffff0;color:var(--green);cursor:pointer}
 .pdf-bookmark svg{fill:#d8e8df}
 .pdf-bookmark.selected{outline:2px solid var(--green);outline-offset:2px}
-.bookmark-add{display:flex;align-items:center;gap:4px;width:100%;min-height:36px;padding:6px;color:var(--green);font-size:13px;text-align:left;cursor:pointer}
-.bookmark-add:disabled{opacity:.45;cursor:default}
-.bookmark-add:hover:not(:disabled){background:#efeee8}
 .bookmark-row{display:flex;align-items:center;min-height:44px;border-bottom:1px solid #e9e7df}
 .bookmark-row.current{background:#e8ede7}
 .bookmark-link{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:1;min-width:0;min-height:44px;padding:6px;text-align:left;cursor:pointer;font:inherit}
@@ -78,7 +75,7 @@ container-type:inline-size;container-name:pdf-panel;
 .bookmark-actions button:hover{background:#e8ede7;color:var(--green)}
 .bookmark-actions button:disabled{opacity:.45;cursor:default}
 .bookmark-error{margin:6px;font-size:12px;line-height:1.5;color:#922e26}
-.bookmark-add:focus-visible,.bookmark-link:focus-visible,.bookmark-actions button:focus-visible,.pdf-bookmark:focus-visible{outline:2px solid #3d7665;outline-offset:-2px}
+.bookmark-link:focus-visible,.bookmark-actions button:focus-visible,.pdf-bookmark:focus-visible{outline:2px solid #3d7665;outline-offset:-2px}
 .upload-progress{top:54px}
 @media(max-width:600px){
 .pdf-scroll{padding:4px}
@@ -91,45 +88,43 @@ container-type:inline-size;container-name:pdf-panel;
 }
 
 @keyframes spin{to{transform:rotate(360deg)}}
-/* A single compact bottom dock at every viewport width. */
-.pdf-workspace .workspace.review-open{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 92px}
-.pdf-workspace .review-panel{border-left:0;border-top:1px solid var(--line)}
-.pdf-workspace .review-inner{grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:36px minmax(0,1fr);gap:3px;padding:3px 5px}
-.pdf-workspace .grade-filters{grid-column:1 / -1;grid-row:1;flex-direction:row;gap:3px;padding:0;border:0;overflow-x:auto;overflow-y:hidden;align-items:center}
-.pdf-workspace .grade-filters button{width:auto;min-width:36px;height:32px;padding:0 9px;white-space:nowrap}
+/* Filters stay visible; the arrow reveals only the page list beneath them. */
+.pdf-workspace .review-panel{border-left:0;border-top:1px solid #e3e7ed;background:#f9fafb}
+.pdf-workspace .review-inner{display:flex;flex-direction:column;gap:0;padding:0;font-size:13px}
+.pdf-workspace .review-filter-bar{display:flex;flex:none;align-items:center;gap:6px;height:40px;padding:2px 5px;min-width:0}
+.pdf-workspace .grade-filters{display:flex;flex:1;flex-direction:row;gap:3px;padding:0;min-width:0;border:0;overflow-x:auto;overflow-y:hidden;align-items:center}
+.pdf-workspace .grade-filters button{flex:none;width:auto;min-width:36px;height:32px;padding:0 9px;border-radius:6px;white-space:nowrap;color:#75808d}
+.pdf-workspace .grade-filters button:hover{background:#edf1f5}
 .pdf-workspace .grade-filters .bookmark-filter{margin:0}
-.pdf-workspace .result-list{grid-column:1;grid-row:2;display:flex;gap:5px;padding:0;overflow-x:auto;overflow-y:auto;align-items:flex-start}
-.pdf-workspace .review-inner:not(:has(.review-nav)) .result-list{grid-column:1 / -1}
+.pdf-workspace .review-list-toggle{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:6px;background:transparent;color:#647386;touch-action:manipulation}
+.pdf-workspace .review-list-toggle:hover{background:#e9eef3;color:#35465a}
+.pdf-workspace .review-list-toggle:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px}
+.pdf-workspace .review-list-toggle svg{stroke-width:1.7}
+.pdf-workspace .review-results{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 72px;gap:3px;padding:3px 5px;overflow:hidden;border-top:1px solid #edf0f3}
+.pdf-workspace .review-results[hidden]{display:none}
+.pdf-workspace .result-list{grid-column:1;grid-row:1;display:flex;gap:5px;min-width:0;min-height:0;padding:0;overflow:auto;align-items:flex-start}
+.pdf-workspace .review-results:not(:has(.review-nav)) .result-list{grid-column:1 / -1}
 .pdf-workspace .bookmark-row,.pdf-workspace .result-row{flex:0 0 auto;width:104px;min-height:44px;border:1px solid #e5e9ed;border-radius:6px;background:#fff}
 .pdf-workspace .bookmark-row.current,.pdf-workspace .result-row.current{border-color:#b7c6d3;background:#eaf0f5}
 .pdf-workspace .result-row{width:80px}
-@media(pointer:coarse){.pdf-workspace .bookmark-row{width:116px}.pdf-workspace .result-row{width:92px}}
 .pdf-workspace .bookmark-link,.pdf-workspace .result-item{padding:5px 6px}
-.pdf-workspace .review-nav{grid-column:2;grid-row:2;flex-direction:row;align-items:flex-start;justify-content:flex-end;gap:2px;padding:0 0 0 3px;border-color:#e5e9ed;overflow:hidden}
+.pdf-workspace .review-nav{grid-column:2;grid-row:1;flex-direction:row;align-items:flex-start;justify-content:flex-end;gap:2px;padding:0 0 0 3px;border-color:#e5e9ed;overflow:hidden}
 .pdf-workspace .review-nav button{width:32px;min-height:44px}
 .pdf-workspace .review-nav button svg{width:16px;height:16px}
 .pdf-workspace .bookmark-error{flex:0 0 200px}
 .pdf-workspace .no-results{padding:10px 6px;font-size:12px;white-space:nowrap}
 .pdf-workspace .no-results br{display:none}
 @media(pointer:coarse){
+.pdf-workspace .workspace{grid-template-rows:minmax(0,1fr) 48px}
 .pdf-workspace .workspace.review-open{grid-template-rows:minmax(0,1fr) 100px}
-.pdf-workspace .review-inner{grid-template-columns:minmax(0,1fr) 96px;grid-template-rows:44px minmax(0,1fr)}
-.pdf-workspace .review-nav button{width:44px}
+.pdf-workspace .review-filter-bar{height:48px}
 .pdf-workspace .grade-filters button{height:44px;min-width:44px}
-}
-@media(pointer:coarse){
+.pdf-workspace .review-list-toggle{width:44px;height:44px}
+.pdf-workspace .review-results{grid-template-columns:minmax(0,1fr) 96px}
+.pdf-workspace .review-nav button{width:44px}
+.pdf-workspace .bookmark-row{width:116px}
+.pdf-workspace .result-row{width:92px}
 .pdf-workspace .document-picker{font-size:16px}
-.pdf-workspace .grade-filters button,.pdf-workspace .review-nav button,.pdf-workspace .bookmark-add,.pdf-workspace .bookmark-actions button{min-height:44px}
 .pdf-workspace .bookmark-actions button,.pdf-workspace .result-delete{min-width:44px}
-
 }
-
-.pdf-workspace .pdf-review-toggle{position:absolute;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:1px solid #cdd5deaa;border-radius:8px;background:#fffffff0;color:#526477;box-shadow:0 3px 14px #26344818;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
-.pdf-workspace .pdf-review-toggle[data-open="true"]{background:#eef2f6f2;border-color:#c5cfda;color:#46576b}
-.pdf-workspace .pdf-review-toggle:hover{box-shadow:0 4px 16px #26344828}
-.pdf-workspace .pdf-review-toggle svg{stroke-width:1.7;flex:none}
-.pdf-workspace .pdf-review-toggle:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px}
-.pdf-workspace .review-panel{background:#f9fafb;border-top-color:#e3e7ed}
-.pdf-workspace .grade-filters button{border-radius:6px;color:#75808d}
-.pdf-workspace .grade-filters button:hover{background:#edf1f5}
-.pdf-workspace .statusbar[data-error="true"]{right:88px}
+@media(prefers-reduced-motion:reduce){.pdf-workspace .workspace{transition:none}}

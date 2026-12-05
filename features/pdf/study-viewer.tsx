@@ -32,7 +32,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [selectedBookmark, setSelectedBookmark] = useState<string | null>(null);
   const bookmarkSaving = useRef(false);
   const [savingBookmark, setSavingBookmark] = useState(false), [bookmarkError, setBookmarkError] = useState("");
-  const [uploading, setUploading] = useState(false), [uploadProgress, setUploadProgress] = useState(0), [sidebarOpen, setSidebarOpen] = useState(true);
+  const [uploading, setUploading] = useState(false), [uploadProgress, setUploadProgress] = useState(0), [sidebarOpen, setSidebarOpen] = useState(false);
   const [spread, setSpread] = useState(false);
   const [resumePosition, setResumePosition] = useState(() => initialReadingState().position);
   const [displayMode, setDisplayMode] = useState<PdfDisplayMode>("auto");
@@ -52,12 +52,12 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     setDeletingMarks([]); setMarks([]); setPageCount(0); setSelectedMark(null); setSpread(false);
     const saved = activeId ? readReadingState(activeId) : initialReadingState();
     setResumePosition(saved.position); setZoom(saved.zoom); setDisplayMode(saved.displayMode);
-    setPage(saved.position.page); setPageInput(String(saved.position.page)); setFilter(saved.filter); setSidebarOpen(saved.sidebarOpen);
+    setPage(saved.position.page); setPageInput(String(saved.position.page)); setFilter(saved.filter); setSidebarOpen(false);
     setBookmarks([]); setSelectedBookmark(null); setSavingBookmark(false); setBookmarkError("");
   }
   useEffect(() => {
-    if (activeId) saveReadingState(activeId, { zoom, displayMode, sidebarOpen, filter });
-  }, [activeId, zoom, displayMode, sidebarOpen, filter]);
+    if (activeId) saveReadingState(activeId, { zoom, displayMode, filter });
+  }, [activeId, zoom, displayMode, filter]);
 
   const activeDoc = docs.find((doc) => doc.id === activeId) ?? null;
   const filteredMarks = useMemo(() => marks.filter((m) => filter === null || m.count === filter).sort((a,b) => a.page-b.page || a.y-b.y), [marks, filter]);
@@ -311,21 +311,23 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <button type="button" className="zoom-reset" aria-label={`現在${zoom}%。100%に戻す`} title="100%に戻す" onClick={() => setZoom(100)}>{zoom}%</button>
           <button type="button" aria-label="拡大" disabled={zoom >= 200} onClick={() => setZoom(value => Math.min(200,value+10))}><Plus/></button>
         </div>
-      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual"><span>X</span><span>XX</span><span>XXX</span></div><p className="eyebrow">YOUR STUDY PDF</p><h1>間違えた場所を、<br/>次の得点源に。</h1><p>PDFを置いて、間違えた問題をクリック。<br/>間違えるたびXが増え、苦手だけをすぐ復習できます。</p><Button size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>最初のPDFを読み込む</Button><small>またはPDFをここにドロップ</small></div>}<button type="button" className="pdf-review-toggle" data-open={sidebarOpen} onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "しおり・復習パネルを閉じる" : "しおり・復習パネルを開く"} aria-expanded={sidebarOpen} aria-controls="review-panel" title={sidebarOpen ? "しおり・復習を閉じる" : "しおり・復習を開く"}>{sidebarOpen ? <ChevronDown size={18}/> : <ChevronUp size={18}/>}</button><div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
-      <aside id="review-panel" className="review-panel" hidden={!sidebarOpen} aria-label="復習リスト">
+      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual"><span>X</span><span>XX</span><span>XXX</span></div><p className="eyebrow">YOUR STUDY PDF</p><h1>間違えた場所を、<br/>次の得点源に。</h1><p>PDFを置いて、間違えた問題をクリック。<br/>間違えるたびXが増え、苦手だけをすぐ復習できます。</p><Button size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>最初のPDFを読み込む</Button><small>またはPDFをここにドロップ</small></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
+      <aside id="review-panel" className="review-panel" aria-label="復習リスト">
         <div className="review-inner">
+          <div className="review-filter-bar">
           <div className="grade-filters" role="group" aria-label="間違えた回数で絞り込み">
             <button className={`bookmark-filter ${filter === "bookmarks" ? "active" : ""}`}
               aria-pressed={filter === "bookmarks"} aria-label="章のしおり" title="章のしおり"
               onClick={() => chooseFilter("bookmarks")}><Bookmark size={22} aria-hidden="true"/></button>
-            {filter === "bookmarks" && <button className="bookmark-add" aria-label="このページにしおりを追加" title="このページにしおりを追加" disabled={!pageCount || savingBookmark}
-              onClick={() => startBookmark({ page, x: 0.04, y: 0.04 })}><Plus size={18}/></button>}
             <button className={filter === null ? "active" : ""} aria-pressed={filter === null}
               aria-label="すべてのX印" onClick={() => chooseFilter(null)}>ALL</button>
             {grades.map((count) => <button key={count} className={`grade-${count} ${filter === count ? "active" : ""}`}
               aria-pressed={filter === count} aria-label={`間違い${count}回で絞り込み`}
               onClick={() => chooseFilter(count)}><span>{xLabel(count)}</span></button>)}
           </div>
+          <button type="button" className="review-list-toggle" onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"} aria-expanded={sidebarOpen} aria-controls="review-page-list" title={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"}>{sidebarOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</button>
+          </div>
+          <div id="review-page-list" className="review-results" hidden={!sidebarOpen}>
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
@@ -355,6 +357,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
             <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "前のしおり" : "前のX印"} title="前へ" onClick={() => nextReview(-1)}><ChevronLeft/></Button>
             <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "次のしおり" : "次のX印"} title="次へ" onClick={() => nextReview(1)}><ChevronRight/></Button>
           </nav>}
+          </div>
         </div>
       </aside>
     </div>
