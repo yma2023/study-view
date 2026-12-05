@@ -71,8 +71,10 @@
 .study-note-source::placeholder{color:#b0b7c1}
 .study-note-preview{cursor:auto}
 .study-note-preview h1,.study-note-preview h2,.study-note-preview h3{color:#273344;letter-spacing:-.025em}
-.study-note-preview h1{font-size:1.4em}.study-note-preview h2{font-size:1.2em}.study-note-preview h3{font-size:1.08em}
-.study-note-preview h1,.study-note-preview h2,.study-note-preview h3,.study-note-preview h4,.study-note-preview h5,.study-note-preview h6{font-weight:600;line-height:1.5;margin:1.2em 0 .5em}
+.study-note-preview h1{font-size:1.5rem}.study-note-preview h2{font-size:1.25rem}.study-note-preview h3{font-size:1.125rem}.study-note-preview h4{font-size:1rem}.study-note-preview h5,.study-note-preview h6{font-size:1em}
+.study-note-preview h1,.study-note-preview h2,.study-note-preview h3,.study-note-preview h4,.study-note-preview h5,.study-note-preview h6{font-weight:600;line-height:1.5;margin:1.25rem 0 .5rem}
+.study-note-preview h1{margin-top:1.5rem}
+.study-note-preview h3,.study-note-preview h4,.study-note-preview h5,.study-note-preview h6{margin-top:1rem}
 .study-note-preview p{margin:0 0 .75em}
 .study-note-preview ul,.study-note-preview ol{margin:.5em 0 .85em}
 .study-note-preview li+li{margin-top:.2em}
