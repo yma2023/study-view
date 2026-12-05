@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2, FileText, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -317,7 +317,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <button type="button" className="zoom-reset" aria-label={`現在${zoom}%。100%に戻す`} title="100%に戻す" onClick={() => setZoom(100)}>{zoom}%</button>
           <button type="button" aria-label="拡大" disabled={zoom >= 200} onClick={() => setZoom(value => Math.min(200,value+10))}><Plus/></button>
         </div>
-      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual"><span>X</span><span>XX</span><span>XXX</span></div><p className="eyebrow">YOUR STUDY PDF</p><h1>間違えた場所を、<br/>次の得点源に。</h1><p>PDFを置いて、間違えた問題をクリック。<br/>間違えるたびXが増え、苦手だけをすぐ復習できます。</p><Button size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>最初のPDFを読み込む</Button><small>またはPDFをここにドロップ</small></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
+      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual" aria-hidden="true"><FileText size={44}/></div><h1>教材を開いて、学習をはじめよう</h1><p>PDFをドラッグするか、ボタンから追加。</p><Button className="blue-primary" size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>PDFを追加</Button></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
       <aside id="review-panel" className="review-panel" aria-label="復習リスト">
         <div className="review-inner">
           <div className="review-filter-bar">

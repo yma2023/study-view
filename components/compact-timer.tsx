@@ -75,7 +75,7 @@ export function CompactTimer() {
   }, [running, mode]);
 
   return <>
-  <div className="compact-timer" role="group" aria-label="ポモドーロタイマー" title={error || (mode === "focus" ? "集中タイマー" : "休憩タイマー")}>
+  <div className="compact-timer" data-running={running} data-mode={mode} role="group" aria-label="ポモドーロタイマー" title={error || (mode === "focus" ? "集中タイマー" : "休憩タイマー")}>
     <span className="timer-time" aria-label={`${mode === "focus" ? "集中" : "休憩"} 残り${Math.floor(remaining / 60)}分${remaining % 60}秒`}>
       {mode === "break" && <span className="timer-break">休憩 </span>}{pad(Math.floor(remaining / 60))}:{pad(remaining % 60)}
     </span>
