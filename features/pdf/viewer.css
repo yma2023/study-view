@@ -7,7 +7,7 @@ container-type:inline-size;container-name:pdf-panel;
 &{height:100dvh;overflow:hidden;background:#dad8d1}
 &:fullscreen{width:100vw;height:100dvh}
 .workspace{height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);position:relative}
-.workspace.review-open{grid-template-columns:minmax(0,1fr) 176px}
+.workspace.review-open{grid-template-rows:minmax(0,1fr) 92px}
 .viewer-section{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:#dad8d1;container-type:inline-size;container-name:viewer}
 .viewer-toolbar{height:48px;min-height:48px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:nowrap;gap:2px;padding:2px 4px}
 .viewer-toolbar button{width:44px;height:44px;flex:none}
@@ -91,7 +91,7 @@ container-type:inline-size;container-name:pdf-panel;
 }
 
 @keyframes spin{to{transform:rotate(360deg)}}
-@container pdf-panel (max-width:900px){
+/* A single compact bottom dock at every viewport width. */
 .pdf-workspace .workspace.review-open{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 92px}
 .pdf-workspace .review-panel{border-left:0;border-top:1px solid var(--line)}
 .pdf-workspace .review-inner{grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:36px minmax(0,1fr);gap:3px;padding:3px 5px}
@@ -107,23 +107,29 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-workspace .bookmark-link,.pdf-workspace .result-item{padding:5px 6px}
 .pdf-workspace .review-nav{grid-column:2;grid-row:2;flex-direction:row;align-items:flex-start;justify-content:flex-end;gap:2px;padding:0 0 0 3px;border-color:#e5e9ed;overflow:hidden}
 .pdf-workspace .review-nav button{width:32px;min-height:44px}
-.pdf-workspace .review-nav button svg{transform:rotate(-90deg);width:16px;height:16px}
+.pdf-workspace .review-nav button svg{width:16px;height:16px}
 .pdf-workspace .bookmark-error{flex:0 0 200px}
 .pdf-workspace .no-results{padding:10px 6px;font-size:12px;white-space:nowrap}
 .pdf-workspace .no-results br{display:none}
 @media(pointer:coarse){
 .pdf-workspace .workspace.review-open{grid-template-rows:minmax(0,1fr) 100px}
-.pdf-workspace .review-inner{grid-template-rows:44px minmax(0,1fr)}
+.pdf-workspace .review-inner{grid-template-columns:minmax(0,1fr) 96px;grid-template-rows:44px minmax(0,1fr)}
+.pdf-workspace .review-nav button{width:44px}
 .pdf-workspace .grade-filters button{height:44px;min-width:44px}
-}
 }
 @media(pointer:coarse){
 .pdf-workspace .document-picker{font-size:16px}
 .pdf-workspace .grade-filters button,.pdf-workspace .review-nav button,.pdf-workspace .bookmark-add,.pdf-workspace .bookmark-actions button{min-height:44px}
 .pdf-workspace .bookmark-actions button,.pdf-workspace .result-delete{min-width:44px}
-@container pdf-panel (min-width:901px){
-.pdf-workspace .workspace.review-open{grid-template-columns:minmax(0,1fr) 196px}
-.pdf-workspace .review-inner{grid-template-columns:44px minmax(0,1fr) 44px}
-.pdf-workspace .review-nav button{width:44px}
+
 }
-}
+
+.pdf-workspace .pdf-review-toggle{position:absolute;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:7px;min-width:60px;min-height:44px;padding:0 12px;border:1px solid #cdd5deaa;border-radius:12px;background:#fffffff0;color:#526477;box-shadow:0 3px 14px #26344818;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+.pdf-workspace .pdf-review-toggle[data-open="true"]{background:#46576bf2;border-color:#46576b;color:#fff}
+.pdf-workspace .pdf-review-toggle:hover{box-shadow:0 4px 16px #26344828}
+.pdf-workspace .pdf-review-toggle svg{stroke-width:1.7;flex:none}
+.pdf-workspace .pdf-review-toggle:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px}
+.pdf-workspace .review-panel{background:#f9fafb;border-top-color:#e3e7ed}
+.pdf-workspace .grade-filters button{border-radius:6px;color:#75808d}
+.pdf-workspace .grade-filters button:hover{background:#edf1f5}
+.pdf-workspace .statusbar[data-error="true"]{right:88px}

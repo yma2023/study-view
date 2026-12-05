@@ -278,7 +278,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
             <label><input aria-label="ページ番号" value={pageInput} inputMode="numeric" disabled={!pageCount} onChange={(e)=>setPageInput(e.target.value)} onBlur={()=>goToPage(Number(pageInput))} onKeyDown={(e)=>e.key==="Enter"&&goToPage(Number(pageInput))}/><span>/ {pageCount || "—"}</span></label>
             <Button variant="ghost" size="icon" className="page-step" aria-label={spread ? "次の見開き" : "次のページ"} onClick={()=>goToPage(adjacentPdfPage(page,pageCount,1,spread))} disabled={!pageCount || (spread ? page-(page-1)%2+2>pageCount : page===pageCount)}><ChevronRight/></Button>
           </div>
-          <Button variant="ghost" size="icon" className={`review-toggle ${sidebarOpen ? "active" : ""}`} onClick={()=>setSidebarOpen((value)=>!value)} aria-label={sidebarOpen ? "しおり・復習パネルを閉じる" : "しおり・復習パネルを開く"} aria-expanded={sidebarOpen} aria-controls="review-panel" title="しおり・復習"><Bookmark size={18}/></Button>
+
         </div>
         {uploading && <div className="upload-progress"><LoaderCircle className="spin" size={18}/><span>PDFを保存中</span><Progress value={uploadProgress}/></div>}
         {uploadError && <div className="upload-error" role="alert">{uploadError}</div>}
@@ -311,7 +311,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <button type="button" className="zoom-reset" aria-label={`現在${zoom}%。100%に戻す`} title="100%に戻す" onClick={() => setZoom(100)}>{zoom}%</button>
           <button type="button" aria-label="拡大" disabled={zoom >= 200} onClick={() => setZoom(value => Math.min(200,value+10))}><Plus/></button>
         </div>
-      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual"><span>X</span><span>XX</span><span>XXX</span></div><p className="eyebrow">YOUR STUDY PDF</p><h1>間違えた場所を、<br/>次の得点源に。</h1><p>PDFを置いて、間違えた問題をクリック。<br/>間違えるたびXが増え、苦手だけをすぐ復習できます。</p><Button size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>最初のPDFを読み込む</Button><small>またはPDFをここにドロップ</small></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
+      </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual"><span>X</span><span>XX</span><span>XXX</span></div><p className="eyebrow">YOUR STUDY PDF</p><h1>間違えた場所を、<br/>次の得点源に。</h1><p>PDFを置いて、間違えた問題をクリック。<br/>間違えるたびXが増え、苦手だけをすぐ復習できます。</p><Button size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>最初のPDFを読み込む</Button><small>またはPDFをここにドロップ</small></div>}<button type="button" className="pdf-review-toggle" data-open={sidebarOpen} onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "しおり・復習パネルを閉じる" : "しおり・復習パネルを開く"} aria-expanded={sidebarOpen} aria-controls="review-panel" title={sidebarOpen ? "しおり・復習を閉じる" : "しおり・復習を開く"}><Bookmark size={18}/>{sidebarOpen ? <ChevronDown size={14}/> : <ChevronUp size={14}/>}</button><div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
       <aside id="review-panel" className="review-panel" hidden={!sidebarOpen} aria-label="復習リスト">
         <div className="review-inner">
           <div className="grade-filters" role="group" aria-label="間違えた回数で絞り込み">
@@ -352,8 +352,8 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
             {!filteredMarks.length && <div className="no-results">{!activeDoc ? "PDFを開いてください" : "X印はありません"}</div>}</>}
           </div>
           {(filter === "bookmarks" ? sortedBookmarks.length > 0 : filteredMarks.length > 0) && <nav className="review-nav" aria-label={filter === "bookmarks" ? "しおりの移動" : "X印の移動"}>
-            <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "前のしおり" : "前のX印"} title="前へ" onClick={() => nextReview(-1)}><ChevronUp/></Button>
-            <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "次のしおり" : "次のX印"} title="次へ" onClick={() => nextReview(1)}><ChevronDown/></Button>
+            <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "前のしおり" : "前のX印"} title="前へ" onClick={() => nextReview(-1)}><ChevronLeft/></Button>
+            <Button variant="ghost" size="icon" aria-label={filter === "bookmarks" ? "次のしおり" : "次のX印"} title="次へ" onClick={() => nextReview(1)}><ChevronRight/></Button>
           </nav>}
         </div>
       </aside>
