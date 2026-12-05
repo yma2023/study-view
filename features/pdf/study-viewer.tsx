@@ -39,6 +39,11 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [status, setStatus] = useState("PDFを読み込んで学習を始めましょう");
   const [uploadError, setUploadError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null), viewerRef = useRef<PdfViewerHandle>(null);
+  const resultListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sidebarOpen || bookmarkDraft) return;
+    resultListRef.current?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedBookmark, selectedMark, filter, sidebarOpen, bookmarkDraft]);
   const activeIdRef = useRef(activeId);
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
   const [stateDocumentId, setStateDocumentId] = useState(activeId);
@@ -254,7 +259,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       event.currentTarget.value = "";
       if (file) void upload(file);
     }}/>
-    <div className={`workspace ${sidebarOpen ? "review-open" : ""}`}>
+    <div className={`workspace ${sidebarOpen ? "review-open" : ""}`} data-editing-bookmark={bookmarkDraft !== null}>
       <section className="viewer-section">
         <div className="viewer-toolbar">
           {renderMenu({
@@ -328,7 +333,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
               aria-pressed={filter === count} aria-label={`間違い${count}回で絞り込み`}
               onClick={() => chooseFilter(count)}><span>{xLabel(count)}</span></button>)}
           </div>
-          <div className="result-list">
+          <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkDraft && <form className="bookmark-editor" onSubmit={(event) => { event.preventDefault(); void saveBookmark(); }}>
                 <label htmlFor="bookmark-name">{bookmarkDraft.page}ページのしおり</label>
