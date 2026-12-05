@@ -124,8 +124,8 @@ container-type:inline-size;container-name:pdf-panel;
 
 }
 
-.pdf-workspace .pdf-review-toggle{position:absolute;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:7px;min-width:60px;min-height:44px;padding:0 12px;border:1px solid #cdd5deaa;border-radius:12px;background:#fffffff0;color:#526477;box-shadow:0 3px 14px #26344818;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
-.pdf-workspace .pdf-review-toggle[data-open="true"]{background:#46576bf2;border-color:#46576b;color:#fff}
+.pdf-workspace .pdf-review-toggle{position:absolute;right:12px;bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:1px solid #cdd5deaa;border-radius:8px;background:#fffffff0;color:#526477;box-shadow:0 3px 14px #26344818;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+.pdf-workspace .pdf-review-toggle[data-open="true"]{background:#eef2f6f2;border-color:#c5cfda;color:#46576b}
 .pdf-workspace .pdf-review-toggle:hover{box-shadow:0 4px 16px #26344828}
 .pdf-workspace .pdf-review-toggle svg{stroke-width:1.7;flex:none}
 .pdf-workspace .pdf-review-toggle:focus-visible{outline:2px solid var(--accent-strong);outline-offset:3px}

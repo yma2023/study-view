@@ -21,7 +21,7 @@
 
 /* A compact workspace with independently scrolling study panels. */
 .study-page{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;--wash:#f4f5f7;--line:#e7e9ed;--accent-strong:#526477;--ring:#526477;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.study-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr)}
+.study-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .study-pdf-panel{min-width:0;min-height:0;overflow:hidden;border-right:1px solid var(--line)}
 .study-pdf-panel .app-shell{height:100%;background:var(--wash)}
 .study-note-panel{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff}
