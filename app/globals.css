@@ -142,7 +142,7 @@
 .study-page .pdf-workspace .page-control input{font-size:14px;font-weight:500;background:#f8f9fb;border-color:#e7e9ed;height:32px}
 .study-page .pdf-workspace .review-panel{background:#fafbfc;color:#596472}
 .study-page .pdf-workspace .review-inner{font-size:13px}
-.study-page .pdf-workspace .grade-filters button.active,.study-page .pdf-workspace .result-row.current,.study-page .pdf-workspace .bookmark-row.current,.study-page .pdf-workspace .review-toggle.active{background:#eaf0f5;color:#46576b}
+.study-page .pdf-workspace .result-row.current,.study-page .pdf-workspace .bookmark-row.current,.study-page .pdf-workspace .review-toggle.active{background:#eaf0f5;color:#46576b}
 .study-page .pdf-workspace .empty-state{background:#f4f5f7}
 .study-page .pdf-workspace .empty-state h1{font-size:24px;font-weight:600;letter-spacing:-.02em}
 .study-page .pdf-workspace .empty-state p{font-size:14px;line-height:1.7}

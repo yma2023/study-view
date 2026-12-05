@@ -5,6 +5,7 @@ import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2,
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ReviewEntry } from "./review-entry";
 import PdfViewer, { type PdfViewerHandle } from "./pdf-viewer";
 import { clampPage, type PagePosition } from "@/lib/pdf-position";
 import { adjacentPdfPage, type PdfDisplayMode } from "@/lib/pdf-layout";
@@ -159,18 +160,20 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   }
   async function cycleMark(mark:Mark,backwards=false){const next=backwards?mark.count-1:mark.count+1;if(next<1||next>5)return;const response=await fetch(`/api/documents/${activeId}/marks/${mark.id}`,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({count:next})});if(response.ok)setMarks((current)=>current.map((item)=>item.id===mark.id?{...item,count:next}:item));}
   async function removeMark(id: string) {
-    if (!activeId || deletingMarks.includes(id)) return;
+    if (!activeId || deletingMarks.includes(id)) return false;
     const documentId = activeId;
     setDeletingMarks(current => [...current, id]);
     try {
       const response = await fetch(`/api/documents/${documentId}/marks/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
-      if (activeIdRef.current !== documentId) return;
+      if (activeIdRef.current !== documentId) return false;
       setMarks(current => current.filter(mark => mark.id !== id));
       setSelectedMark(current => current === id ? null : current);
       setStatus("X印を削除しました");
+      return true;
     } catch {
       if (activeIdRef.current === documentId) setStatus("X印を削除できませんでした。もう一度お試しください。");
+      return false;
     } finally {
       if (activeIdRef.current === documentId) setDeletingMarks(current => current.filter(item => item !== id));
     }
@@ -203,16 +206,19 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     }
   }
   async function removeBookmark(bookmark: ChapterBookmark) {
+    if (!activeId) return false;
     const documentId = activeId;
     try {
       const response = await fetch(`/api/documents/${documentId}/bookmarks/${bookmark.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
-      if (activeIdRef.current !== documentId) return;
+      if (activeIdRef.current !== documentId) return false;
       setBookmarks((current) => current.filter((item) => item.id !== bookmark.id));
       if (selectedBookmark === bookmark.id) setSelectedBookmark(null);
       setBookmarkError(""); setStatus(`「${bookmark.label}」を削除しました`);
+      return true;
     } catch {
       if (activeIdRef.current === documentId) setBookmarkError("しおりを削除できませんでした");
+      return false;
     }
   }
   function goToBookmark(bookmark: ChapterBookmark) {
@@ -331,26 +337,13 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
-              {sortedBookmarks.map((item, index) => <div key={item.id} className={`bookmark-row ${selectedBookmark === item.id ? "current" : ""}`}>
-                <button className="bookmark-link" aria-current={selectedBookmark === item.id ? "location" : undefined}
-                  aria-label={`しおり${index + 1}、${item.page}ページへ移動`} onClick={() => goToBookmark(item)}>
-                  <span className="bookmark-number">{index + 1}</span><small>{item.page}p</small>
-                </button>
-                <div className="bookmark-actions">
-                  <button aria-label={`しおり${index + 1}、${item.page}ページのしおりを削除`} title="しおりを削除" disabled={savingBookmark}
-                    onClick={() => void removeBookmark(item)}><Trash2 size={16}/></button>
-                </div>
-              </div>)}
+              {sortedBookmarks.map((item, index) => <ReviewEntry key={item.id} page={item.page} number={index + 1}
+                label={`しおり${index + 1}（${item.page}p）`} active={selectedBookmark === item.id} disabled={savingBookmark}
+                onOpen={() => goToBookmark(item)} onDelete={() => removeBookmark(item)}/>)}
               {!sortedBookmarks.length && <div className="no-results">PDF上をクリックして<br/>章のしおりを追加</div>}
-            </> : <>{filteredMarks.map((mark) => <div key={mark.id} className={`result-row ${selectedMark === mark.id ? "current" : ""}`}>
-              <button className="result-item"
-                aria-label={`${mark.page}ページ、間違い${mark.count}回のX印へ移動`}
-                aria-current={selectedMark === mark.id ? "location" : undefined} onClick={() => goToMark(mark)}>
-                <span>{mark.page}p</span>
-              </button>
-              <button className="result-delete" aria-label={`${mark.page}ページ、間違い${mark.count}回のX印を削除`} title="X印を削除"
-                disabled={deletingMarks.includes(mark.id)} onClick={() => void removeMark(mark.id)}><Trash2 size={16}/></button>
-            </div>)}
+            </> : <>{filteredMarks.map(mark => <ReviewEntry key={mark.id} page={mark.page}
+              label={`${mark.page}pのX印（${mark.count}回）`} active={selectedMark === mark.id} disabled={deletingMarks.includes(mark.id)}
+              onOpen={() => goToMark(mark)} onDelete={() => removeMark(mark.id)}/>)}
             {!filteredMarks.length && <div className="no-results">{!activeDoc ? "PDFを開いてください" : "X印はありません"}</div>}</>}
           </div>
           {(filter === "bookmarks" ? sortedBookmarks.length > 0 : filteredMarks.length > 0) && <nav className="review-nav" aria-label={filter === "bookmarks" ? "しおりの移動" : "X印の移動"}>

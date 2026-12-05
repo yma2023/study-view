@@ -100,7 +100,7 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-workspace .review-list-toggle:hover{background:#e9eef3;color:#35465a}
 .pdf-workspace .review-list-toggle:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px}
 .pdf-workspace .review-list-toggle svg{stroke-width:1.7}
-.pdf-workspace .review-results{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 72px;gap:3px;padding:3px 5px;overflow:hidden;border-top:1px solid #edf0f3}
+.pdf-workspace .review-results{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 104px;gap:3px;padding:3px 5px;overflow:hidden;border-top:1px solid #edf0f3}
 .pdf-workspace .review-results[hidden]{display:none}
 .pdf-workspace .result-list{grid-column:1;grid-row:1;display:flex;gap:5px;min-width:0;min-height:0;padding:0;overflow:auto;align-items:flex-start}
 .pdf-workspace .review-results:not(:has(.review-nav)) .result-list{grid-column:1 / -1}
@@ -109,8 +109,10 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-workspace .result-row{width:80px}
 .pdf-workspace .bookmark-link,.pdf-workspace .result-item{padding:5px 6px}
 .pdf-workspace .review-nav{grid-column:2;grid-row:1;flex-direction:row;align-items:flex-start;justify-content:flex-end;gap:2px;padding:0 0 0 3px;border-color:#e5e9ed;overflow:hidden}
-.pdf-workspace .review-nav button{width:32px;min-height:44px}
-.pdf-workspace .review-nav button svg{width:16px;height:16px}
+.pdf-workspace .review-nav button{width:48px;min-height:44px;border:1px solid #34475b;border-radius:7px;background:#46576b;color:#fff;box-shadow:0 1px 3px #26344820}
+.pdf-workspace .review-nav button:hover{background:#304257}
+.pdf-workspace .review-nav button:focus-visible{outline:2px solid #526477;outline-offset:2px}
+.pdf-workspace .review-nav button svg{width:24px;height:24px;stroke-width:2.5}
 .pdf-workspace .bookmark-error{flex:0 0 200px}
 .pdf-workspace .no-results{padding:10px 6px;font-size:12px;white-space:nowrap}
 .pdf-workspace .no-results br{display:none}
@@ -120,11 +122,35 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-workspace .review-filter-bar{height:48px}
 .pdf-workspace .grade-filters button{height:44px;min-width:44px}
 .pdf-workspace .review-list-toggle{width:44px;height:44px}
-.pdf-workspace .review-results{grid-template-columns:minmax(0,1fr) 96px}
-.pdf-workspace .review-nav button{width:44px}
+.pdf-workspace .review-results{grid-template-columns:minmax(0,1fr) 104px}
+.pdf-workspace .review-nav button{width:48px}
 .pdf-workspace .bookmark-row{width:116px}
 .pdf-workspace .result-row{width:92px}
 .pdf-workspace .document-picker{font-size:16px}
 .pdf-workspace .bookmark-actions button,.pdf-workspace .result-delete{min-width:44px}
 }
 @media(prefers-reduced-motion:reduce){.pdf-workspace .workspace{transition:none}}
+
+.pdf-workspace .grade-filters button[aria-pressed="true"],.pdf-workspace .grade-filters button[aria-pressed="true"]:hover{background:#35485e;color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #24374c,0 1px 3px #26344820}
+.pdf-workspace .grade-filters button[aria-pressed="true"] span{font-weight:700}
+.pdf-workspace .grade-filters button[aria-pressed="true"] svg{stroke-width:2.3}
+.pdf-workspace .review-entry{position:relative;flex:0 0 76px;height:44px;box-sizing:border-box;border:1px solid #dce2e9;border-radius:6px;background:#fff;color:#526174;overflow:hidden}
+.pdf-workspace .review-entry.current{border-color:#526b87;background:#edf2f8;box-shadow:inset 0 0 0 1px #526b87}
+.pdf-workspace .review-entry-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:100%;padding:2px 16px 2px 4px;font-variant-numeric:tabular-nums}
+.pdf-workspace .review-entry-link:hover{background:#eaf0f6}
+.pdf-workspace .review-entry-number{font-size:14px;font-weight:650;line-height:18px}
+.pdf-workspace .review-entry-page{font-size:10px;color:#718094;line-height:13px}
+.pdf-workspace .review-entry-close{position:absolute;top:0;right:0;display:grid;place-items:center;width:22px;height:22px;border-radius:0 5px 0 5px;color:#8e99a6;background:#f6f8fa;touch-action:manipulation}
+.pdf-workspace .review-entry-close:hover{background:#feeceb;color:#b54b45}
+.pdf-workspace .review-entry-close:disabled{opacity:.4}
+.pdf-workspace .review-entry-link:focus-visible,.pdf-workspace .review-entry-close:focus-visible{outline:2px solid #526477;outline-offset:-2px}
+.review-delete-popover{z-index:60;width:208px;max-width:calc(100vw - 20px);padding:12px;border:1px solid #dfe5ed;border-radius:10px;background:#fff;color:#344256;box-shadow:0 6px 24px #25354a26;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-size:12px;outline:none}
+.review-delete-popover>p{margin:0;line-height:1.6}
+.review-delete-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.review-delete-actions button{min-height:40px;padding:6px 14px;border:1px solid #e1e5eb;border-radius:6px;background:#f7f9fb;font-size:12px}
+.review-delete-actions .review-delete-confirm{border-color:#b95048;background:#b95048;color:#fff}
+.review-delete-actions button:focus-visible{outline:2px solid #526477;outline-offset:2px}
+.review-delete-actions button:disabled{opacity:.5}
+.review-delete-error{margin-top:6px!important;color:#b95048}
+.review-delete-arrow{fill:#fff}
+@media(pointer:coarse){.review-delete-actions button{min-height:44px}}
