@@ -124,3 +124,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 @media(max-width:700px){.calendar-home .blue-surface{border-radius:10px}.study-editor-heading{gap:8px}.study-editor-tabs button{min-width:48px;padding-inline:8px}}
 @media(max-height:480px){.study-page .pdf-workspace .empty-visual{width:56px;height:64px;margin-bottom:12px}.study-page .pdf-workspace .empty-visual svg{width:30px;height:30px}.study-page .pdf-workspace .empty-state p{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){:where(.blue-button,.blue-primary,.icon-btn,.study-note-save,.timer-toggle,.study-home-button,.study-menu-trigger,.study-menu-options button,.study-menu-action,.study-editor-tabs button,.page-step,.zoom-reset){transition:none}.blue-button:active,.blue-primary:active,.calendar-home .icon-btn:active,.study-page .study-home-button:active,.study-page .study-menu-trigger:active,.study-page .page-step:active,.study-page .study-note-save:active,.study-editor-tabs button:active,.study-menu-action:active,.study-menu-options button:active,.study-page .timer-toggle:active,.timer-completion-primary:active{transform:none}}
+
+/* Match neighboring card edges without fixing heights to a particular month. */
+@media(min-width:1024px){
+.calendar-home .calendar-sidebar{display:flex;flex-direction:column;align-self:stretch;min-height:0;contain:size}
+.calendar-home .calendar-sidebar>.blue-highlight{flex:none}
+.calendar-home .home-reviews{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+.calendar-home .home-reviews>div:first-child{flex:none}
+.calendar-home .home-review-list{flex:1;min-height:0;max-height:none;overflow-y:auto}
+.calendar-home .home-overdue{flex:none;min-height:0;max-height:40%;overflow:hidden}
+.calendar-home .home-overdue[open]{display:flex;flex-direction:column}
+.calendar-home .home-overdue>summary{flex:none}
+}
