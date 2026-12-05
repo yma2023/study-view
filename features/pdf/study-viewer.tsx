@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2, LoaderCircle, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -10,7 +10,7 @@ import { clampPage, type PagePosition } from "@/lib/pdf-position";
 import { adjacentPdfPage, type PdfDisplayMode } from "@/lib/pdf-layout";
 import { initialReadingState, readReadingState, saveReadingState } from "@/lib/pdf-reading-state";
 import { uploadPdf } from "@/lib/pdf-upload";
-import { bookmarkLabel, type ChapterBookmark } from "@/lib/bookmarks";
+import { type ChapterBookmark } from "@/lib/bookmarks";
 
 type PdfDoc = { id: string; name: string; size: number; createdAt: string; markCount: number };
 type Mark = { id: string; page: number; x: number; y: number; count: number; createdAt: string; updatedAt: string };
@@ -30,7 +30,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [page, setPage] = useState(1), [pageInput, setPageInput] = useState("1"), [filter, setFilter] = useState<number | null | "bookmarks">(null), [zoom, setZoom] = useState(100);
   const [bookmarks, setBookmarks] = useState<ChapterBookmark[]>([]);
   const [selectedBookmark, setSelectedBookmark] = useState<string | null>(null);
-  const [bookmarkDraft, setBookmarkDraft] = useState<(PagePosition & { id?: string; label: string }) | null>(null);
+  const bookmarkSaving = useRef(false);
   const [savingBookmark, setSavingBookmark] = useState(false), [bookmarkError, setBookmarkError] = useState("");
   const [uploading, setUploading] = useState(false), [uploadProgress, setUploadProgress] = useState(0), [sidebarOpen, setSidebarOpen] = useState(true);
   const [spread, setSpread] = useState(false);
@@ -41,9 +41,9 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const fileRef = useRef<HTMLInputElement>(null), viewerRef = useRef<PdfViewerHandle>(null);
   const resultListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!sidebarOpen || bookmarkDraft) return;
+    if (!sidebarOpen) return;
     resultListRef.current?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedBookmark, selectedMark, filter, sidebarOpen, bookmarkDraft]);
+  }, [selectedBookmark, selectedMark, filter, sidebarOpen]);
   const activeIdRef = useRef(activeId);
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
   const [stateDocumentId, setStateDocumentId] = useState(activeId);
@@ -53,7 +53,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     const saved = activeId ? readReadingState(activeId) : initialReadingState();
     setResumePosition(saved.position); setZoom(saved.zoom); setDisplayMode(saved.displayMode);
     setPage(saved.position.page); setPageInput(String(saved.position.page)); setFilter(saved.filter); setSidebarOpen(saved.sidebarOpen);
-    setBookmarks([]); setSelectedBookmark(null); setBookmarkDraft(null); setSavingBookmark(false); setBookmarkError("");
+    setBookmarks([]); setSelectedBookmark(null); setSavingBookmark(false); setBookmarkError("");
   }
   useEffect(() => {
     if (activeId) saveReadingState(activeId, { zoom, displayMode, sidebarOpen, filter });
@@ -177,34 +177,28 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   }
   async function removeDocument(){if(!activeDoc||!window.confirm(`「${activeDoc.name}」とすべてのX・しおりを削除しますか？`))return;const response=await fetch(`/api/documents/${activeDoc.id}`,{method:"DELETE"});if(response.ok){setActiveId(null);await refreshDocuments();setStatus("PDFを削除しました")}}
   function chooseFilter(next: typeof filter) {
-    setFilter(next); setBookmarkDraft(null);
+    setFilter(next);
     setStatus(next === "bookmarks" ? "PDF上をクリックすると、章のしおりを置けます" : "PDF上をクリックするとXを置けます");
   }
-  function startBookmark(position: PagePosition) {
-    if (!activeId || savingBookmark) return;
-    setBookmarkDraft({ ...position, label: `第${bookmarks.length + 1}章` });
-    setBookmarkError(""); setSidebarOpen(true);
-  }
-  async function saveBookmark() {
-    if (!activeId || !bookmarkDraft || savingBookmark) return;
-    const label = bookmarkLabel(bookmarkDraft.label);
-    if (!label) { setBookmarkError("名前は1〜80文字で入力してください"); return; }
-    const documentId = activeId, draft = bookmarkDraft;
-    setSavingBookmark(true); setBookmarkError("");
+  async function startBookmark(position: PagePosition) {
+    if (!activeId || bookmarkSaving.current) return;
+    const documentId = activeId;
+    bookmarkSaving.current = true;
+    setSavingBookmark(true); setBookmarkError(""); setSidebarOpen(true);
     try {
-      const response = await fetch(`/api/documents/${documentId}/bookmarks${draft.id ? `/${draft.id}` : ""}`, {
-        method: draft.id ? "PATCH" : "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...draft, label }),
+      const response = await fetch(`/api/documents/${documentId}/bookmarks`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...position, label: String(bookmarks.length + 1) }),
       });
-      if (!response.ok) throw new Error("しおりを保存できませんでした");
-      const data = await response.json() as { bookmark?: ChapterBookmark };
+      if (!response.ok) throw new Error();
+      const data = await response.json() as { bookmark: ChapterBookmark };
       if (activeIdRef.current !== documentId) return;
-      const saved = draft.id ? { ...draft, id: draft.id, label } : data.bookmark!;
-      setBookmarks((current) => [...current.filter((item) => item.id !== saved.id), saved]);
-      setSelectedBookmark(saved.id); setBookmarkDraft(null); setStatus(`「${label}」を保存しました`);
+      setBookmarks(current => [...current, data.bookmark]);
+      setSelectedBookmark(data.bookmark.id); setStatus(`${position.page}ページにしおりを追加しました`);
     } catch {
       if (activeIdRef.current === documentId) setBookmarkError("しおりを保存できませんでした。もう一度お試しください。");
     } finally {
+      bookmarkSaving.current = false;
       if (activeIdRef.current === documentId) setSavingBookmark(false);
     }
   }
@@ -215,7 +209,6 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       if (!response.ok) throw new Error();
       if (activeIdRef.current !== documentId) return;
       setBookmarks((current) => current.filter((item) => item.id !== bookmark.id));
-      if (bookmarkDraft?.id === bookmark.id) setBookmarkDraft(null);
       if (selectedBookmark === bookmark.id) setSelectedBookmark(null);
       setBookmarkError(""); setStatus(`「${bookmark.label}」を削除しました`);
     } catch {
@@ -259,7 +252,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       event.currentTarget.value = "";
       if (file) void upload(file);
     }}/>
-    <div className={`workspace ${sidebarOpen ? "review-open" : ""}`} data-editing-bookmark={bookmarkDraft !== null}>
+    <div className={`workspace ${sidebarOpen ? "review-open" : ""}`}>
       <section className="viewer-section">
         <div className="viewer-toolbar">
           {renderMenu({
@@ -335,34 +328,23 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           </div>
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
-              {bookmarkDraft && <form className="bookmark-editor" onSubmit={(event) => { event.preventDefault(); void saveBookmark(); }}>
-                <label htmlFor="bookmark-name">{bookmarkDraft.page}ページのしおり</label>
-                <input key={`${bookmarkDraft.id ?? "new"}-${bookmarkDraft.page}-${bookmarkDraft.x}-${bookmarkDraft.y}`}
-                  id="bookmark-name" autoFocus maxLength={80} placeholder="第1章" value={bookmarkDraft.label}
-                  disabled={savingBookmark} onFocus={(event) => event.currentTarget.select()}
-                  onChange={(event) => setBookmarkDraft({ ...bookmarkDraft, label: event.target.value })}/>
-                <div><button type="button" disabled={savingBookmark} onClick={() => setBookmarkDraft(null)}>取消</button>
-                  <button type="submit" disabled={savingBookmark || !bookmarkDraft.label.trim()}>{savingBookmark ? "保存中…" : "保存"}</button></div>
-              </form>}
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
-              {sortedBookmarks.map((item) => <div key={item.id} className={`bookmark-row ${selectedBookmark === item.id ? "current" : ""}`}>
+              {sortedBookmarks.map((item, index) => <div key={item.id} className={`bookmark-row ${selectedBookmark === item.id ? "current" : ""}`}>
                 <button className="bookmark-link" aria-current={selectedBookmark === item.id ? "location" : undefined}
-                  aria-label={`${item.label}、${item.page}ページへ移動`} onClick={() => goToBookmark(item)}>
-                  <span title={item.label}>{item.label}</span><small>{item.page}p</small>
+                  aria-label={`しおり${index + 1}、${item.page}ページへ移動`} onClick={() => goToBookmark(item)}>
+                  <span className="bookmark-number">{index + 1}</span><small>{item.page}p</small>
                 </button>
                 <div className="bookmark-actions">
-                  <button aria-label={`${item.label}の名前を変更`} title="名前を変更" disabled={savingBookmark}
-                    onClick={() => { setBookmarkDraft({ ...item }); setBookmarkError(""); }}><Pencil size={16}/></button>
-                  <button aria-label={`${item.label}のしおりを削除`} title="しおりを削除" disabled={savingBookmark}
+                  <button aria-label={`しおり${index + 1}、${item.page}ページのしおりを削除`} title="しおりを削除" disabled={savingBookmark}
                     onClick={() => void removeBookmark(item)}><Trash2 size={16}/></button>
                 </div>
               </div>)}
-              {!sortedBookmarks.length && !bookmarkDraft && <div className="no-results">PDF上をクリックして<br/>章のしおりを追加</div>}
+              {!sortedBookmarks.length && <div className="no-results">PDF上をクリックして<br/>章のしおりを追加</div>}
             </> : <>{filteredMarks.map((mark) => <div key={mark.id} className={`result-row ${selectedMark === mark.id ? "current" : ""}`}>
               <button className="result-item"
                 aria-label={`${mark.page}ページ、間違い${mark.count}回のX印へ移動`}
                 aria-current={selectedMark === mark.id ? "location" : undefined} onClick={() => goToMark(mark)}>
-                <span>{mark.page}p</span><span className="result-x" aria-hidden="true">{xLabel(mark.count)}</span>
+                <span>{mark.page}p</span>
               </button>
               <button className="result-delete" aria-label={`${mark.page}ページ、間違い${mark.count}回のX印を削除`} title="X印を削除"
                 disabled={deletingMarks.includes(mark.id)} onClick={() => void removeMark(mark.id)}><Trash2 size={16}/></button>
