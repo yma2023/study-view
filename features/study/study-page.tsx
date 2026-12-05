@@ -83,7 +83,9 @@ function FocusNote({ date }: { date: string }) {
   useEffect(() => {
     if (!ready || uploading || JSON.stringify(draft) === savedDraft.current) return;
     setStatus("未保存");
-    const id = setTimeout(() => { void save(); }, 800);
+    const id = setTimeout(() => {
+      if (JSON.stringify(latestDraft.current) !== savedDraft.current) void save();
+    }, 3000);
     return () => clearTimeout(id);
   }, [draft, ready, save, uploading]);
 
