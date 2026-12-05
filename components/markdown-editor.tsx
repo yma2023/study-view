@@ -95,14 +95,14 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onM
       </TabsPrimitive.List>
       <span className="study-editor-shortcut">Ctrl / ⌘S で保存</span>
     </div>
-    <TabsPrimitive.Content value="edit" className="study-editor-panel">
+    <TabsPrimitive.Content value="edit" forceMount hidden={!editing} className="study-editor-panel">
       <textarea ref={input} id="note-content" aria-label="本文" value={value}
         readOnly={pasting} aria-busy={pasting} spellCheck={false}
         placeholder="学んだことを書き留める…"
         className="note-body study-note-source"
         onChange={event => onChange(event.target.value)} onPaste={onPaste}/>
     </TabsPrimitive.Content>
-    <TabsPrimitive.Content value="preview" className="study-editor-panel">
+    <TabsPrimitive.Content value="preview" forceMount hidden={editing} className="study-editor-panel">
       <div ref={preview} role="region" aria-label="本文のMarkdown表示"
         className="note-body markdown-body study-note-preview"/>
     </TabsPrimitive.Content>
