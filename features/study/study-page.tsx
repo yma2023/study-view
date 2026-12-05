@@ -146,7 +146,7 @@ function FocusNote({ date }: { date: string }) {
     {layout === "note" && <header className="study-note-header">{renderMenu()}<span>学習ノート</span></header>}
     <div className="study-split" data-layout={layout}>
       <section className="study-pdf-panel" aria-label="学習用PDF">
-        {ready ? <StudyViewer initialDocumentId={draft.documentId} onDocumentChange={selectDocument} renderMenu={renderMenu}/> : <p className="p-6 text-sm" role="status">{error || "学習画面を読み込んでいます…"}</p>}
+        {ready ? <StudyViewer initialDocumentId={draft.documentId} onDocumentChange={selectDocument} renderMenu={renderMenu}/> : <><header className="study-note-header">{renderMenu()}</header><p className="p-6 text-sm" role="status">{error || "学習画面を読み込んでいます…"}</p></>}
       </section>
     <section className="study-note-panel" aria-label="学習ノート">
       <div className="note-card study-note-paper">

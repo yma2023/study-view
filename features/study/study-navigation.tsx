@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CalendarDays, Columns2, Ellipsis, FileText, NotebookPen } from "lucide-react";
+import { House, Columns2, Ellipsis, FileText, NotebookPen } from "lucide-react";
 import { OfflineSync } from "@/components/offline-sync";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -20,9 +20,11 @@ export function StudyNavigation({ layout, onLayout, onBack, displayControls, fil
   onBack: () => void;
 } & StudyMenuOptions) {
   const [open, setOpen] = useState(false);
-  return <Popover open={open} onOpenChange={setOpen}>
+  return <>
+    <Button type="button" variant="ghost" size="icon" className="study-home-button" aria-label="ホームに戻る" title="ホームに戻る" onClick={onBack}><House size={18}/></Button>
+    <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
-      <Button variant="ghost" size="icon" className="study-menu-trigger" aria-label="学習メニュー" title="PDF操作・画面切り替え・カレンダー"><Ellipsis size={20}/></Button>
+      <Button variant="ghost" size="icon" className="study-menu-trigger" aria-label="学習メニュー" title="PDF操作・画面切り替え"><Ellipsis size={20}/></Button>
     </PopoverTrigger>
     <PopoverContent align="start" className="study-menu" aria-label="学習メニュー" portalContainer={portalContainer}>
       <section className="study-menu-section" aria-label="表示の設定">
@@ -36,7 +38,7 @@ export function StudyNavigation({ layout, onLayout, onBack, displayControls, fil
       </section>
       {fileActions && <section className="study-menu-section" aria-label="PDFファイルの操作"><h2 className="study-menu-label">ファイル</h2>{fileActions}</section>}
       <OfflineSync/>
-      <button type="button" className="study-menu-action" onClick={() => { setOpen(false); onBack(); }}><CalendarDays size={17}/>カレンダーに戻る</button>
     </PopoverContent>
-  </Popover>;
+  </Popover>
+  </>;
 }
