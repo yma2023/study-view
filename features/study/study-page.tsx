@@ -80,11 +80,6 @@ function FocusNote({ date }: { date: string }) {
     return task;
   }, [date, ready, uploading]);
 
-  const saveAndRender = useCallback(async () => {
-    const snapshot = JSON.stringify(latestDraft.current);
-    if (await save() && JSON.stringify(latestDraft.current) === snapshot) setEditing(false);
-  }, [save]);
-
   useEffect(() => {
     if (!ready || uploading || JSON.stringify(draft) === savedDraft.current) return;
     setStatus("未保存");
@@ -96,7 +91,7 @@ function FocusNote({ date }: { date: string }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        if (!event.isComposing) void saveAndRender();
+        if (!event.isComposing) void save();
       }
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -108,7 +103,7 @@ function FocusNote({ date }: { date: string }) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, [saveAndRender, ready, uploading]);
+  }, [save, ready, uploading]);
 
   const selectDocument = useCallback((documentId: string | null) => {
     setDraft(current => current.documentId === documentId ? current : { ...current, documentId });
@@ -154,8 +149,8 @@ function FocusNote({ date }: { date: string }) {
           <time dateTime={date} className="study-note-date">{date.replaceAll("-", " / ")}</time>
           <CompactTimer/>
           <button type="button" disabled={!ready || uploading > 0 || status === "保存中…"}
-            onClick={() => { void saveAndRender(); }} className="study-note-save"
-            title="保存してMarkdown表示に切り替え（Ctrl / ⌘S）">
+            onClick={() => { void save(); }} className="study-note-save"
+            title="ノートを保存（Ctrl / ⌘S）">
             {status.endsWith("保存済み") ? <Check size={14}/> : <Save size={14}/>}
             <span role="status" aria-live="polite">{status === "保存中…" ? "保存中…" : status.endsWith("保存済み") ? status : "保存"}</span>
           </button>
@@ -164,7 +159,7 @@ function FocusNote({ date }: { date: string }) {
         <label htmlFor="note-title" className="sr-only">ノートのタイトル</label>
         <input id="note-title" value={draft.title} onChange={event => setDraft(current => ({ ...current, title: event.target.value }))}
           disabled={!ready} placeholder="無題のノート" className="study-note-title"/>
-        {ready ? <MarkdownEditor value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onEdit={() => setEditing(true)} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div>}
+        {ready ? <MarkdownEditor value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onModeChange={setEditing} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div>}
         {uploading > 0 && <p role="status" className="mt-3 text-sm text-[var(--muted-foreground)]">画像を貼り付けています…</p>}
         {uploadError && <p role="alert" className="mt-3 text-sm text-red-600">{uploadError}</p>}
       </div>

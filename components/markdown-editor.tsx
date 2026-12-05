@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { Tabs as TabsPrimitive } from "radix-ui";
 import { markdownImage, safeMarkdownHtml } from "@/lib/markdown";
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
@@ -10,12 +11,12 @@ type Props = {
   editing: boolean;
   imageWidths: Record<string, number>;
   onImageResize: (key: string, width: number) => void;
-  onEdit: () => void;
+  onModeChange: (editing: boolean) => void;
   onChange: (markdown: string) => void;
   uploadImage: (file: File) => Promise<NoteImage | null>;
 };
 
-export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onEdit, onChange, uploadImage }: Props) {
+export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onModeChange, onChange, uploadImage }: Props) {
   const preview = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [pasting, setPasting] = useState(false);
@@ -35,13 +36,6 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onE
       return cleanup;
     }
   }, [editing, value, imageWidths, onImageResize]);
-
-  useEffect(() => {
-    if (editing && input.current) {
-      input.current.focus({ preventScroll: true });
-      input.current.setSelectionRange(input.current.value.length, input.current.value.length);
-    }
-  }, [editing]);
 
   useEffect(() => {
     if (!editing || !input.current) return;
@@ -93,27 +87,25 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onE
     }
   };
 
-  return <div className="markdown-editor study-editor">
+  return <TabsPrimitive.Root className="markdown-editor study-editor" value={editing ? "edit" : "preview"} onValueChange={mode => onModeChange(mode === "edit")}>
     <div className="study-editor-toolbar">
-      <span className="study-editor-mode">{editing ? "編集中" : "Markdown"}</span>
-      <span className="study-editor-shortcut">{editing ? "Ctrl / ⌘S で整形" : "本文をクリックして編集"}</span>
-      {!editing && <button type="button" onClick={onEdit} className="study-edit-button">編集</button>}
+      <TabsPrimitive.List className="study-editor-tabs" aria-label="ノートの表示モード">
+        <TabsPrimitive.Trigger value="edit" disabled={pasting}>編集</TabsPrimitive.Trigger>
+        <TabsPrimitive.Trigger value="preview" disabled={pasting}>表示</TabsPrimitive.Trigger>
+      </TabsPrimitive.List>
+      <span className="study-editor-shortcut">Ctrl / ⌘S で保存</span>
     </div>
-    {editing ? <textarea ref={input} id="note-content" aria-label="本文" value={value}
-      readOnly={pasting} aria-busy={pasting} spellCheck={false}
-      placeholder="学んだことを書き留める…"
-      className="note-body study-note-source"
-      onChange={event => onChange(event.target.value)} onPaste={onPaste}/>
-      : <div ref={preview} id="note-content" role="region" tabIndex={0}
-        aria-label="本文のMarkdown表示。クリックまたはフォーカスすると編集できます"
-        className="note-body markdown-body study-note-preview"
-        onFocus={event => { if (event.target === event.currentTarget) onEdit(); }}
-        onPointerDown={event => {
-          if ((event.target as HTMLElement).closest("a,button,.resizable-note-image")) event.preventDefault();
-        }}
-        onClick={event => {
-          if (!(event.target as HTMLElement).closest("a,button,.resizable-note-image")) onEdit();
-        }}/>}
+    <TabsPrimitive.Content value="edit" className="study-editor-panel">
+      <textarea ref={input} id="note-content" aria-label="本文" value={value}
+        readOnly={pasting} aria-busy={pasting} spellCheck={false}
+        placeholder="学んだことを書き留める…"
+        className="note-body study-note-source"
+        onChange={event => onChange(event.target.value)} onPaste={onPaste}/>
+    </TabsPrimitive.Content>
+    <TabsPrimitive.Content value="preview" className="study-editor-panel">
+      <div ref={preview} role="region" aria-label="本文のMarkdown表示"
+        className="note-body markdown-body study-note-preview"/>
+    </TabsPrimitive.Content>
     <p className="study-editor-hint">{pasting ? "画像を貼り付けています…" : editing ? "Markdown対応 · 画像は Ctrl / ⌘V で貼り付け" : "画像の端をドラッグしてサイズを調整"}</p>
-  </div>;
+  </TabsPrimitive.Root>;
 }

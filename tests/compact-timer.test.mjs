@@ -60,7 +60,7 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     now += 300000;
     listeners.get("visibilitychange")();
     tree = render();
-    assert.equal(get(tree, "title").props.children, "休憩が終わりました。");
+    assert.equal(get(tree, "title").props.children, "5分休憩が終わりました。");
     assert.equal(requests.length, 1, "rest completion must not count as study");
     all(tree).find(n => n.props?.className === "timer-completion-dismiss").props.onClick();
     tree = render();

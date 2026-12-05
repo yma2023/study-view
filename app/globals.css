@@ -69,7 +69,7 @@
 .study-note-panel .study-note-source,.study-note-panel .study-note-preview{width:100%;flex:1;min-height:360px;padding:0;border:0;background:transparent;color:#343b47;font-family:inherit;font-size:15px;line-height:1.75;letter-spacing:0;outline:none;tab-size:2;overflow-wrap:anywhere}
 .study-note-source{display:block;resize:none;overflow:hidden}
 .study-note-source::placeholder{color:#b0b7c1}
-.study-note-preview{cursor:text}
+.study-note-preview{cursor:auto}
 .study-note-preview h1,.study-note-preview h2,.study-note-preview h3{color:#273344;letter-spacing:-.025em}
 .study-note-preview h1{font-size:1.4em}.study-note-preview h2{font-size:1.2em}.study-note-preview h3{font-size:1.08em}
 .study-note-preview h1,.study-note-preview h2,.study-note-preview h3,.study-note-preview h4,.study-note-preview h5,.study-note-preview h6{font-weight:600;line-height:1.5;margin:1.2em 0 .5em}
@@ -171,3 +171,12 @@
 .timer-completion-actions button:focus-visible{outline:2px solid #b8e3ce;outline-offset:4px}
 .timer-completion-error{max-width:360px;color:#ffd3cc;font-size:13px;line-height:1.6}
 @media(max-height:480px){.timer-completion-screen{gap:8px;padding:16px}.timer-completion-symbol{width:48px;height:48px}.timer-completion-symbol svg{width:24px;height:24px}.timer-completion-actions{margin-top:8px}}
+
+.study-editor-tabs{display:inline-flex;gap:2px;padding:3px;border:1px solid #e7e9ed;border-radius:7px;background:#f4f5f7}
+.study-editor-tabs button{min-height:32px;min-width:60px;padding:5px 14px;border:1px solid transparent;border-radius:4px;color:#75808e;font-size:12px;font-weight:500;cursor:pointer}
+.study-editor-tabs button[data-state="active"]{border-color:#e4e7ec;background:#fff;color:#354354;box-shadow:0 1px 2px #26344808}
+.study-editor-tabs button:hover:not(:disabled){color:#354354}
+.study-editor-tabs button:focus-visible{outline:2px solid var(--accent-strong);outline-offset:1px}
+.study-editor-tabs button:disabled{opacity:.45;cursor:default}
+.study-editor-panel[data-state="active"]{display:flex;flex:1;flex-direction:column;min-width:0;outline:none}
+@media(pointer:coarse){.study-editor-tabs button{min-height:44px}}

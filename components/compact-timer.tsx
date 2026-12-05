@@ -91,7 +91,7 @@ export function CompactTimer() {
       <DialogPrimitive.Content className="timer-completion-screen" onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => event.preventDefault()} onCloseAutoFocus={event => { event.preventDefault(); toggle.current?.focus(); }}>
         <div className="timer-completion-symbol" aria-hidden="true">{completed === "focus" ? <Check/> : <Coffee/>}</div>
         <p className="timer-completion-label">{completed === "focus" ? "SESSION COMPLETE" : "BREAK COMPLETE"}</p>
-        <DialogPrimitive.Title className="timer-completion-title">{completed === "focus" ? "25分、おつかれさま。" : "休憩が終わりました。"}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="timer-completion-title">{completed === "focus" ? "25分、おつかれさま。" : "5分休憩が終わりました。"}</DialogPrimitive.Title>
         <DialogPrimitive.Description className="timer-completion-description">{completed === "focus" ? "ひと息ついて、5分休みましょう。" : "次の25分を、自分のペースで。"}</DialogPrimitive.Description>
         {error && <p role="alert" className="timer-completion-error">{error}</p>}
         <div className="timer-completion-actions">
