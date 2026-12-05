@@ -16,10 +16,13 @@ test("both Markdown tab bodies stay mounted so effects have their DOM after each
   const { MarkdownEditor } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
   for (const editing of [false, true, false]) {
     const html = renderToStaticMarkup(createElement(MarkdownEditor, {
-      value: "# 最新の本文\n\n編集内容", editing, imageWidths: {},
+      value: "# 最新の本文\n\n編集内容", editing, imageWidths: {}, titleControl: createElement("input", { "aria-label": "ノートのタイトル" }),
       onModeChange() {}, onImageResize() {}, onChange() {}, uploadImage: async () => null,
     }));
-    const panels = [...html.matchAll(/<div([^>]*role="tabpanel"[^>]*)>([\s\S]*?)(?=<div[^>]*role="tabpanel"|<p class="study-editor-hint")/g)];
+    const starts = [...html.matchAll(/<div([^>]*role="tabpanel"[^>]*)>/g)];
+    const panels = starts.map((match, index) => [match[0], match[1], html.slice(match.index, starts[index + 1]?.index ?? html.length)]);
+    assert.ok(html.indexOf('aria-label="ノートのタイトル"') < html.indexOf('role="tablist"'));
+    assert.doesNotMatch(html, /Ctrl|⌘S/);
     assert.equal(panels.length, 2);
     assert.match(panels[0][2], /<textarea[\s\S]*最新の本文/);
     assert.match(panels[1][2], /aria-label="本文のMarkdown表示"/);

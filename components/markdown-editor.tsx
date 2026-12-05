@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import { markdownImage, safeMarkdownHtml } from "@/lib/markdown";
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
 
 type Props = {
+  titleControl?: ReactNode;
   value: string;
   editing: boolean;
   imageWidths: Record<string, number>;
@@ -16,7 +17,7 @@ type Props = {
   uploadImage: (file: File) => Promise<NoteImage | null>;
 };
 
-export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onModeChange, onChange, uploadImage }: Props) {
+export function MarkdownEditor({ titleControl, value, editing, imageWidths, onImageResize, onModeChange, onChange, uploadImage }: Props) {
   const preview = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [pasting, setPasting] = useState(false);
@@ -69,12 +70,12 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onM
   };
 
   return <TabsPrimitive.Root className="markdown-editor study-editor" data-editing={editing} value={editing ? "edit" : "preview"} onValueChange={mode => onModeChange(mode === "edit")}>
-    <div className="study-editor-toolbar">
+    <div className="study-editor-toolbar study-editor-heading">
+      {titleControl}
       <TabsPrimitive.List className="study-editor-tabs" aria-label="ノートの表示モード">
         <TabsPrimitive.Trigger value="edit" disabled={pasting}>編集</TabsPrimitive.Trigger>
         <TabsPrimitive.Trigger value="preview" disabled={pasting}>表示</TabsPrimitive.Trigger>
       </TabsPrimitive.List>
-      <span className="study-editor-shortcut">Ctrl / ⌘S で保存</span>
     </div>
     <TabsPrimitive.Content value="edit" forceMount hidden={!editing} className="study-editor-panel">
       <textarea ref={input} id="note-content" aria-label="本文" value={value}
@@ -87,6 +88,6 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onM
       <div ref={preview} role="region" aria-label="本文のMarkdown表示"
         className="note-body markdown-body study-note-preview"/>
     </TabsPrimitive.Content>
-    <p className="study-editor-hint">{pasting ? "画像を貼り付けています…" : editing ? "Markdown対応 · 画像は Ctrl / ⌘V で貼り付け" : "画像の端をドラッグしてサイズを調整"}</p>
+    {pasting && <p role="status" className="study-editor-hint">画像を貼り付けています…</p>}
   </TabsPrimitive.Root>;
 }

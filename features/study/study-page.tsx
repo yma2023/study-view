@@ -137,6 +137,10 @@ function FocusNote({ date }: { date: string }) {
   const renderMenu = (options: StudyMenuOptions = {}) =>
     <StudyNavigation layout={layout} onLayout={changeLayout} onBack={backToCalendar} {...options}/>;
 
+  const titleControl = <><label htmlFor="note-title" className="sr-only">ノートのタイトル</label>
+        <input id="note-title" value={draft.title} onChange={event => setDraft(current => ({ ...current, title: event.target.value }))}
+          disabled={!ready} placeholder="無題のノート" className="study-note-title"/></>;
+
   return <>
     {layout === "note" && <header className="study-note-header">{renderMenu()}<span>学習ノート</span></header>}
     <div className="study-split" data-layout={layout}>
@@ -150,16 +154,13 @@ function FocusNote({ date }: { date: string }) {
           <CompactTimer/>
           <button type="button" disabled={!ready || uploading > 0 || status === "保存中…"}
             onClick={() => { void save(); }} className="study-note-save"
-            title="ノートを保存（Ctrl / ⌘S）">
+            title="ノートを保存">
             {status.endsWith("保存済み") ? <Check size={14}/> : <Save size={14}/>}
             <span role="status" aria-live="polite">{status === "保存中…" ? "保存中…" : status.endsWith("保存済み") ? status : "保存"}</span>
           </button>
         </div>
         {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-        <label htmlFor="note-title" className="sr-only">ノートのタイトル</label>
-        <input id="note-title" value={draft.title} onChange={event => setDraft(current => ({ ...current, title: event.target.value }))}
-          disabled={!ready} placeholder="無題のノート" className="study-note-title"/>
-        {ready ? <MarkdownEditor value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onModeChange={setEditing} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div>}
+        {ready ? <MarkdownEditor titleControl={titleControl} value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onModeChange={setEditing} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <>{titleControl}<div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div></>}
         {uploading > 0 && <p role="status" className="mt-3 text-sm text-[var(--muted-foreground)]">画像を貼り付けています…</p>}
         {uploadError && <p role="alert" className="mt-3 text-sm text-red-600">{uploadError}</p>}
       </div>
