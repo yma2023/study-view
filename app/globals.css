@@ -153,3 +153,21 @@
 .study-page .pdf-workspace .pdf-zoom-overlay button{width:36px;height:36px}
 .study-page .pdf-workspace .pdf-zoom-overlay .zoom-reset{width:46px}
 }
+
+/* Completion stays visible above both study panels until acknowledged. */
+.timer-completion-backdrop{position:fixed;inset:0;z-index:100;background:#182a2de8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.timer-completion-screen{position:fixed;inset:0;z-index:101;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow-y:auto;overscroll-behavior:contain;padding:32px 20px max(32px,env(safe-area-inset-bottom));color:#f4faf8;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;outline:none;background:radial-gradient(ellipse at 50% 35%,#3b776344,transparent 65%)}
+.timer-completion-symbol{display:grid;place-items:center;width:80px;height:80px;border:1px solid #b8e3ce55;border-radius:50%;background:#b8e3ce12;color:#b8e3ce}
+.timer-completion-symbol svg{width:36px;height:36px;stroke-width:1.5}
+.timer-completion-label{margin:8px 0 0;color:#b8d8ce;font-size:11px;letter-spacing:.2em}
+.timer-completion-title{margin:0;font-size:clamp(26px,4vw,44px);font-weight:500;line-height:1.4;letter-spacing:-.025em}
+.timer-completion-description{margin:0;color:#c2d2cd;font-size:15px;line-height:1.7}
+.timer-completion-actions{display:flex;flex-direction:column;gap:8px;width:min(100%,300px);margin-top:20px}
+.timer-completion-actions button{min-height:48px;border-radius:8px;padding:12px 20px;font-size:14px;font-weight:500}
+.timer-completion-primary{background:#d9eee4;color:#233c32}
+.timer-completion-primary:hover{background:#ecf7f1}
+.timer-completion-dismiss{color:#d1ded9;background:transparent}
+.timer-completion-dismiss:hover{background:#ffffff0d}
+.timer-completion-actions button:focus-visible{outline:2px solid #b8e3ce;outline-offset:4px}
+.timer-completion-error{max-width:360px;color:#ffd3cc;font-size:13px;line-height:1.6}
+@media(max-height:480px){.timer-completion-screen{gap:8px;padding:16px}.timer-completion-symbol{width:48px;height:48px}.timer-completion-symbol svg{width:24px;height:24px}.timer-completion-actions{margin-top:8px}}
