@@ -67,7 +67,7 @@
 .study-edit-button{border:1px solid #e5e8ee;border-radius:5px;background:white;min-height:36px;padding:6px 12px;font-size:12px;color:#586271}
 .study-edit-button:hover{border-color:#b7c0cd;background:#f7f8fa}
 .study-note-panel .study-note-source,.study-note-panel .study-note-preview{width:100%;flex:1;min-height:360px;padding:0;border:0;background:transparent;color:#343b47;font-family:inherit;font-size:15px;line-height:1.75;letter-spacing:0;outline:none;tab-size:2;overflow-wrap:anywhere}
-.study-note-source{display:block;resize:none;overflow:hidden}
+.study-note-source{display:block;resize:none;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .study-note-source::placeholder{color:#b0b7c1}
 .study-note-preview{cursor:auto}
 .study-note-preview h1,.study-note-preview h2,.study-note-preview h3{color:#273344;letter-spacing:-.025em}
@@ -187,3 +187,13 @@
 .study-editor-panel[hidden]{display:none}
 .study-editor-panel[data-state="active"]{display:flex;flex:1;flex-direction:column;min-width:0;outline:none}
 @media(pointer:coarse){.study-editor-tabs button{min-height:44px}}
+
+/* Give the editing textarea a bounded height and its own native scroll area. */
+.study-note-panel .study-note-paper:has(.study-editor[data-editing="true"]){height:100%}
+.study-note-paper:has(.study-editor[data-editing="true"])>.study-note-controls,
+.study-note-paper:has(.study-editor[data-editing="true"])>.study-note-title{flex-shrink:0}
+.study-note-panel .study-editor[data-editing="true"]{min-height:160px;overflow:hidden}
+.study-editor[data-editing="true"]>.study-editor-toolbar,
+.study-editor[data-editing="true"]>.study-editor-hint{flex-shrink:0}
+.study-editor[data-editing="true"]>.study-editor-panel[data-state="active"]{min-height:0;overflow:hidden}
+.study-note-panel .study-editor[data-editing="true"] .study-note-source{height:100%;min-height:0;flex:1 1 0;overflow:auto;scroll-padding-block:12px;padding-bottom:16px}

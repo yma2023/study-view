@@ -37,25 +37,6 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onM
     }
   }, [editing, value, imageWidths, onImageResize]);
 
-  useEffect(() => {
-    if (!editing || !input.current) return;
-    const element = input.current;
-    const resize = () => {
-      if (!element.clientWidth) return;
-      element.style.height = "auto";
-      element.style.height = `${element.scrollHeight}px`;
-    };
-    resize();
-    let width = element.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (width === element.clientWidth) return;
-      width = element.clientWidth;
-      resize();
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [editing, value]);
-
   const onPaste = async (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(event.clipboardData.items)
       .filter(item => item.kind === "file" && item.type.startsWith("image/"))
@@ -87,7 +68,7 @@ export function MarkdownEditor({ value, editing, imageWidths, onImageResize, onM
     }
   };
 
-  return <TabsPrimitive.Root className="markdown-editor study-editor" value={editing ? "edit" : "preview"} onValueChange={mode => onModeChange(mode === "edit")}>
+  return <TabsPrimitive.Root className="markdown-editor study-editor" data-editing={editing} value={editing ? "edit" : "preview"} onValueChange={mode => onModeChange(mode === "edit")}>
     <div className="study-editor-toolbar">
       <TabsPrimitive.List className="study-editor-tabs" aria-label="ノートの表示モード">
         <TabsPrimitive.Trigger value="edit" disabled={pasting}>編集</TabsPrimitive.Trigger>
