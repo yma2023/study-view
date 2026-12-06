@@ -7,6 +7,8 @@ import ts from "typescript";
 
 test("both Markdown tab bodies stay mounted so effects have their DOM after each switch", async () => {
   let source = readFileSync(new URL("../components/markdown-editor.tsx", import.meta.url), "utf8")
+    .replace('"@/lib/markdown-headings"', JSON.stringify(new URL("../lib/markdown-headings.ts", import.meta.url).href))
+    .replace('"lucide-react"', JSON.stringify(import.meta.resolve("lucide-react")))
     .replace('"react"', JSON.stringify(import.meta.resolve("react")))
     .replace('"radix-ui"', JSON.stringify(import.meta.resolve("radix-ui")))
     .replace('import { markdownImage, safeMarkdownHtml } from "@/lib/markdown";', 'const markdownImage = () => ""; const safeMarkdownHtml = () => "";')
