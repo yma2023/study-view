@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, NotebookPen, ArrowUpRight } from "lucide-react";
 
 import type { Note } from "@/lib/notes";
 import { planReviews, type ReviewEvent, type Review } from "@/lib/study-plan";
@@ -54,11 +54,14 @@ export default function Home() {
   }, [notes, events]);
   const overdue = [...reviews.values()].flat().filter(r => r.status === "pending" && r.scheduled < today);
   function reviewCard(r: Review) {
-    return <div key={r.id} className="blue-inset rounded-lg bg-[var(--review-soft)] p-2">
-      <a href={`/focus?date=${r.source}`} className="block"><p className="text-xs font-bold text-[var(--review)]">{fmtLong(r.source)} の復習 · {r.step + 1}回目</p><p className="mt-1 truncate text-sm">{r.preview}</p></a>
-      <a href={`/focus?date=${r.source}&view=review`} aria-label={`${fmtLong(r.source)}のPDFとMarkdownを開く`} className="blue-button mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold"><NotebookPen size={16}/>PDF・Markdownを開く</a>
-      {r.scheduled < today && r.status === "pending" && <p className="mt-1 text-xs">予定日：{r.scheduled}</p>}
-      {r.status === "pending" ? <div className="mt-1.5 flex flex-wrap gap-1.5">{(["done", "missed"] as const).map(status => <button key={status} disabled={saving || loading || r.scheduled > today || [...reviews.values()].flat().some(other => other.source === r.source && other.step < r.step && other.status === "pending")} onClick={() => void save({ kind: "review", source: r.source, step: r.step, scheduled: r.scheduled, status, today }).catch(() => {})} className={`${status === "done" ? "blue-primary" : "blue-button"} min-h-11 rounded-lg px-3 text-sm font-bold disabled:opacity-40`}>{status === "done" ? "やった" : "やらなかった"}</button>)}</div> : <p className="mt-2 text-sm font-bold">{r.status === "done" ? "✓ 実施済み" : "未実施 → 繰り越し"}</p>}
+    return <div key={r.id} className="home-review-card">
+      <a href={`/focus?date=${r.source}&view=review`} className="home-review-open" aria-label={`${fmtLong(r.source)}のPDFとMarkdownを開く`}>
+        <div className="home-review-meta"><time dateTime={r.source}>{fmtLong(r.source)}</time><span>{r.step + 1}回目</span></div>
+        <p className="home-review-title">{r.preview || "学習ノート"}</p>
+        <span className="home-review-open-label"><NotebookPen size={14}/>教材とノートを開く<ArrowUpRight size={14}/></span>
+      </a>
+      {r.scheduled < today && r.status === "pending" && <p className="home-review-due">予定日：{r.scheduled}</p>}
+      {r.status === "pending" ? <div className="home-review-actions">{(["done", "missed"] as const).map(status => <button key={status} disabled={saving || loading || r.scheduled > today || [...reviews.values()].flat().some(other => other.source === r.source && other.step < r.step && other.status === "pending")} onClick={() => void save({ kind: "review", source: r.source, step: r.step, scheduled: r.scheduled, status, today }).catch(() => {})} className={status === "done" ? "home-review-done" : "home-review-missed"}>{status === "done" ? "やった" : "やらなかった"}</button>)}</div> : <p className="mt-2 text-sm font-bold">{r.status === "done" ? "✓ 実施済み" : "未実施 → 繰り越し"}</p>}
     </div>;
   }
   const year = cursor.getFullYear(), month = cursor.getMonth();

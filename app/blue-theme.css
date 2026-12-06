@@ -136,3 +136,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .calendar-home .home-overdue[open]{display:flex;flex-direction:column}
 .calendar-home .home-overdue>summary{flex:none}
 }
+
+/* Quiet review cards: one reading link above a separate pair of record actions. */
+.calendar-home .home-review-list{padding:2px 3px 4px;scrollbar-gutter:stable}
+.calendar-home .home-review-card{overflow:hidden;border:1px solid #d9e3ef;border-radius:10px;background:#fff;box-shadow:0 1px 3px #28476f08}
+.home-review-open{display:block;padding:12px 12px 10px;text-decoration:none}
+.home-review-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#64748b;font-size:11px;line-height:1.5}
+.home-review-meta>span{flex:none;padding:2px 7px;border-radius:5px;background:#edf3fc;color:#426a9e;font-size:10px}
+.home-review-title{margin:7px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.5;color:#29466b}
+.home-review-open-label{display:flex;align-items:center;gap:5px;min-height:24px;color:#3265a8;font-size:11px;font-weight:500}
+.home-review-open-label svg:last-child{margin-left:auto;color:#8ca3bf}
+.home-review-open:hover{background:#f8faff}
+.home-review-open:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
+.home-review-due{margin:0;padding:0 12px 8px;font-size:11px;color:#8b6a44}
+.home-review-actions{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e1e8f1}
+.home-review-actions button{min-width:0;min-height:44px;padding:8px 4px;border:0;border-radius:0;background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;box-shadow:none}
+.home-review-actions .home-review-done{border-right:1px solid #e1e8f1;background:#edf4ff;color:#3265a8}
+.home-review-actions button:hover:not(:disabled){background:#e4edfa;color:#285da4}
+.home-review-actions button:disabled{opacity:.4;cursor:default}
+.home-review-actions button:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
+.home-review-card>p:last-child:not(.home-review-due){margin:0;padding:8px 12px;border-top:1px solid #e1e8f1;font-size:12px;color:#64748b}
