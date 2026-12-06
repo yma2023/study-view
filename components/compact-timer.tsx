@@ -39,6 +39,8 @@ export function CompactTimer() {
   const toggle = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState<Completion[]>([]);
   const [retry, setRetry] = useState(0);
+  const [restored, setRestored] = useState(false);
+  const sessionId = useRef("");
 
   useEffect(() => {
     const id = setInterval(() => setDate(todayKey()), 1000);
@@ -70,11 +72,12 @@ export function CompactTimer() {
       setMode(mode === "focus" ? "break" : "focus");
       setRemaining(mode === "focus" ? 300 : 1500);
       if (mode === "focus") {
-        const completion = { id: completionId(), date: todayKey(new Date(endAt.current)), minutes: 25 as const };
+        const completion = { id: sessionId.current || completionId(), date: todayKey(new Date(endAt.current)), minutes: 25 as const };
         const nextPending = [...readPending(), completion];
         try { localStorage.setItem(pendingKey, JSON.stringify(nextPending)); }
         catch { setError("端末に記録を保持できません。この画面を閉じずに保存してください"); }
         setPending(nextPending);
+        sessionId.current = "";
       }
     };
     const id = setInterval(tick, 250);
@@ -123,6 +126,33 @@ export function CompactTimer() {
     return () => window.removeEventListener("online", retrySave);
   }, []);
 
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("study-view:timer") ?? "null");
+      if (saved && ["focus", "break"].includes(saved.mode) &&
+          typeof saved.running === "boolean" && Number.isFinite(saved.remaining) &&
+          saved.remaining >= 0 && saved.remaining <= (saved.mode === "focus" ? 1500 : 300) &&
+          Number.isFinite(saved.endAt) && (!saved.running || saved.endAt > 0) &&
+          [null, "focus", "break"].includes(saved.completed)) {
+        endAt.current = saved.endAt;
+        sessionId.current = typeof saved.sessionId === "string" ? saved.sessionId : completionId();
+        setMode(saved.mode);
+        setRemaining(saved.running ? Math.max(0, Math.ceil((saved.endAt - Date.now()) / 1000)) : saved.remaining);
+        setCompleted(saved.completed);
+        setRunning(saved.running);
+      }
+    } catch { /* Start with the default timer if stored state is unavailable. */ }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      localStorage.setItem("study-view:timer", JSON.stringify({ mode, remaining, running,
+        completed, endAt: endAt.current, sessionId: sessionId.current }));
+    } catch { setError("タイマーの状態を端末に保存できません"); }
+  }, [restored, mode, remaining, running, completed]);
+
   return <>
   <div className="compact-timer" data-running={running} data-mode={mode} role="group" aria-label="ポモドーロタイマー" title={error || (mode === "focus" ? "集中タイマー" : "休憩タイマー")}>
     <span className="timer-time" aria-label={`${mode === "focus" ? "集中" : "休憩"} 残り${Math.floor(remaining / 60)}分${remaining % 60}秒`}>
@@ -131,7 +161,10 @@ export function CompactTimer() {
     <span className="timer-count">本日 <strong>{pomodoros}</strong>回{error && <span role="alert" className="text-red-600"> !</span>}</span>
     {pending.length > 0 && <button type="button" className="timer-toggle" onClick={() => setRetry(value => value + 1)}>記録を再保存</button>}
     <button ref={toggle} type="button" className="timer-toggle" onClick={() => {
-      if (!running) endAt.current = Date.now() + remaining * 1000;
+      if (!running) {
+        endAt.current = Date.now() + remaining * 1000;
+        if (!sessionId.current) sessionId.current = completionId();
+      }
       setRunning(value => !value);
     }}>{running ? <Pause size={14}/> : <Play size={14} fill="currentColor"/>}{running ? "ストップ" : "スタート"}</button>
   </div>
@@ -146,6 +179,7 @@ export function CompactTimer() {
         {error && <p role="alert" className="timer-completion-error">{error}</p>}
         <div className="timer-completion-actions">
           <button type="button" className="timer-completion-primary" onClick={() => {
+            sessionId.current = completionId();
             endAt.current = Date.now() + remaining * 1000;
             setCompleted(null);
             setRunning(true);

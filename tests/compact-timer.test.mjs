@@ -83,5 +83,22 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     assert.equal(get(tree, "dialog").props.open, false);
     assert.equal(states[2], false);
     cleanup();
+    for (const saved of [
+      { mode: "break", remaining: 300, running: false, endAt: 0, completed: null },
+      { mode: "break", remaining: 240, running: true, endAt: now + 120000, completed: null },
+      { mode: "focus", remaining: 10, running: true, endAt: now - 1000, completed: null },
+      { mode: "break", remaining: 300, running: false, endAt: now, completed: "focus" },
+    ]) {
+      storage.set("study-view:timer", JSON.stringify(saved));
+      render();
+      effects[5]();
+      assert.equal(states[0], saved.mode);
+      assert.equal(states[1], saved.running ? Math.max(0, Math.ceil((saved.endAt - now) / 1000)) : saved.remaining);
+      assert.equal(states[2], saved.running);
+      assert.equal(states[6], saved.completed);
+      render();
+      effects[6]();
+      assert.equal(JSON.parse(storage.get("study-view:timer")).mode, saved.mode);
+    }
   } finally { delete globalThis.__timerTest; if (originalStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = originalStorage; }
 });
