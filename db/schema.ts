@@ -2,11 +2,12 @@ import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core
 import type { NoteImage } from "@/lib/notes";
 
 export const documents=sqliteTable("documents",{id:text("id").primaryKey(),name:text("name").notNull(),size:integer("size").notNull(),storageKey:text("storage_key").notNull().unique(),createdAt:text("created_at").notNull()});
-export const marks=sqliteTable("marks",{id:text("id").primaryKey(),documentId:text("document_id").notNull().references(()=>documents.id,{onDelete:"cascade"}),page:integer("page").notNull(),x:real("x").notNull(),y:real("y").notNull(),count:integer("count").notNull().default(1),createdAt:text("created_at").notNull(),updatedAt:text("updated_at").notNull()},(table)=>[index("idx_marks_document_count_page").on(table.documentId,table.count,table.page)]);
+export const marks=sqliteTable("marks",{id:text("id").primaryKey(),documentId:text("document_id").notNull().references(()=>documents.id,{onDelete:"cascade"}),page:integer("page").notNull(),x:real("x").notNull(),y:real("y").notNull(),name:text("name"),count:integer("count").notNull().default(1),createdAt:text("created_at").notNull(),updatedAt:text("updated_at").notNull()},(table)=>[index("idx_marks_document_count_page").on(table.documentId,table.count,table.page)]);
 export const bookmarks = sqliteTable("bookmarks", {
   id: text("id").primaryKey(),
   documentId: text("document_id").notNull().references(() => documents.id, { onDelete: "cascade" }),
   label: text("label").notNull(),
+  name: text("name"),
   page: integer("page").notNull(),
   x: real("x").notNull(),
   y: real("y").notNull(),

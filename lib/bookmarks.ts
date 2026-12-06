@@ -1,6 +1,6 @@
 import type { PagePosition } from "./pdf-position";
 
-export type ChapterBookmark = PagePosition & { id: string; label: string };
+export type ChapterBookmark = PagePosition & { id: string; label: string; name?: string | null };
 
 export function bookmarkLabel(value: unknown): string | null {
   if (typeof value !== "string") return null;

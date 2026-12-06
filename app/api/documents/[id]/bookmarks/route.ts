@@ -8,7 +8,7 @@ type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Context) {
   try {
     const { id } = await params;
-    const result = await env.DB.prepare("SELECT id,label,page,x,y FROM bookmarks WHERE document_id=? ORDER BY page,y,x")
+    const result = await env.DB.prepare("SELECT id,label,name,page,x,y FROM bookmarks WHERE document_id=? ORDER BY page,y,x")
       .bind(id).all();
     return NextResponse.json({ bookmarks: result.results });
   } catch (error) {

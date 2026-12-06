@@ -1,52 +1,62 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { X } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
+import { reviewName } from "@/lib/review-name";
 
 type Props = {
   page: number;
-  number?: number;
+  number: number;
+  name?: string | null;
   label: string;
   active: boolean;
   disabled?: boolean;
   onOpen: () => void;
   onDelete: () => Promise<boolean>;
+  onRename: (name: string) => Promise<boolean>;
 };
 
-export function ReviewEntry({ page, number, label, active, disabled = false, onOpen, onDelete }: Props) {
+export function ReviewEntry({ page, number, name, label, active, disabled = false, onOpen, onDelete, onRename }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   const pending = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
-  async function confirmDelete() {
+  async function perform(rename: boolean) {
     if (pending.current || disabled) return;
+    const value = reviewName(draft);
+    if (rename && !value) { setError("名称は1〜3文字で入力してください"); return; }
     pending.current = true; setBusy(true); setError("");
     try {
-      if (await onDelete()) setOpen(false);
-      else setError("削除できませんでした。再試行してください。");
-    } catch { setError("削除できませんでした。再試行してください。"); }
+      if (await (rename ? onRename(value!) : onDelete())) setOpen(false);
+      else setError("保存できませんでした。再試行してください。");
+    } catch { setError("保存できませんでした。再試行してください。"); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { setOpen(value); setError(""); } }}>
+  return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { setOpen(value); setEditing(false); setError(""); } }}>
     <Popover.Anchor asChild>
       <div className={`review-entry ${active ? "current" : ""}`}>
-        <button type="button" className="review-entry-link" aria-label={`${label}へ移動`} aria-current={active ? "location" : undefined} onClick={onOpen}>
-          {number !== undefined && <span className="review-entry-number">{number}</span>}
-          <span className={number !== undefined ? "review-entry-page" : "review-entry-number"}>{page}p</span>
+        <button type="button" className="review-entry-link" aria-label={`${name || label}へ移動`} aria-current={active ? "location" : undefined} onClick={onOpen}>
+          <span className="review-entry-number">{name || number}</span>
+          <span className="review-entry-page">{page}p</span>
         </button>
-        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${label}の削除を確認`} title="削除を確認" disabled={disabled || busy}><X size={12}/></button></Popover.Trigger>
+        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={22}/></button></Popover.Trigger>
       </div>
     </Popover.Anchor>
     <Popover.Portal>
-      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="削除の確認" onOpenAutoFocus={event => { event.preventDefault(); cancel.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
-        <p>{label}を削除？</p>
+      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); cancel.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
+        {editing ? <form onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} onSubmit={event => { event.preventDefault(); void perform(true); }}>
+          <label>名称（3文字まで）<input autoFocus aria-label="名称（3文字まで）" value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /></label>
+          <div className="review-delete-actions"><button type="button" disabled={busy} onClick={() => setEditing(false)}>戻る</button><button type="submit" disabled={busy}>{busy ? "保存中…" : "保存"}</button></div>
+        </form> : <div className="review-entry-menu">
+          <button type="button" disabled={busy} onClick={() => { setDraft(name || String(number)); setEditing(true); setError(""); }}>名称の変更</button>
+          <button type="button" className="review-delete-confirm" disabled={busy || disabled} onClick={() => void perform(false)}>{busy ? "削除中…" : "削除"}</button>
+          <button ref={cancel} type="button" disabled={busy} onClick={() => setOpen(false)}>閉じる</button>
+        </div>}
         {error && <p role="alert" className="review-delete-error">{error}</p>}
-        <div className="review-delete-actions">
-          <button ref={cancel} type="button" disabled={busy} onClick={() => setOpen(false)}>取消</button>
-          <button type="button" className="review-delete-confirm" disabled={busy || disabled} onClick={() => void confirmDelete()}>{busy ? "削除中…" : "削除"}</button>
-        </div>
         <Popover.Arrow className="review-delete-arrow"/>
       </Popover.Content>
     </Popover.Portal>

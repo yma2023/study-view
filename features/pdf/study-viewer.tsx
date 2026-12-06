@@ -14,7 +14,7 @@ import { uploadPdf } from "@/lib/pdf-upload";
 import { type ChapterBookmark } from "@/lib/bookmarks";
 
 type PdfDoc = { id: string; name: string; size: number; createdAt: string; markCount: number };
-type Mark = { id: string; page: number; x: number; y: number; count: number; createdAt: string; updatedAt: string };
+type Mark = { name?: string | null; id: string; page: number; x: number; y: number; count: number; createdAt: string; updatedAt: string };
 const grades = [1, 2, 3, 4, 5] as const;
 const xLabel = (count: number) => "X".repeat(count);
 
@@ -205,6 +205,20 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       if (activeIdRef.current === documentId) setSavingBookmark(false);
     }
   }
+  async function renameEntry(kind: "bookmarks" | "marks", id: string, name: string) {
+    if (!activeId) return false;
+    const documentId = activeId;
+    try {
+      const response = await fetch(`/api/documents/${documentId}/${kind}/${id}`, {
+        method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: name }),
+      });
+      if (!response.ok || activeIdRef.current !== documentId) return false;
+      const data = await response.json() as { label: string };
+      if (kind === "bookmarks") setBookmarks(items => items.map(item => item.id === id ? { ...item, name: data.label } : item));
+      else setMarks(items => items.map(item => item.id === id ? { ...item, name: data.label } : item));
+      return true;
+    } catch { return false; }
+  }
   async function removeBookmark(bookmark: ChapterBookmark) {
     if (!activeId) return false;
     const documentId = activeId;
@@ -338,13 +352,13 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
-              {sortedBookmarks.map((item, index) => <ReviewEntry key={item.id} page={item.page} number={index + 1}
+              {sortedBookmarks.map((item, index) => <ReviewEntry key={item.id} page={item.page} number={index + 1} name={item.name}
                 label={`しおり${index + 1}（${item.page}p）`} active={selectedBookmark === item.id} disabled={savingBookmark}
-                onOpen={() => goToBookmark(item)} onDelete={() => removeBookmark(item)}/>)}
+                onRename={name => renameEntry("bookmarks", item.id, name)} onOpen={() => goToBookmark(item)} onDelete={() => removeBookmark(item)}/>)}
               {!sortedBookmarks.length && <div className="no-results">PDF上をクリックして<br/>章のしおりを追加</div>}
-            </> : <>{filteredMarks.map(mark => <ReviewEntry key={mark.id} page={mark.page}
+            </> : <>{filteredMarks.map((mark, index) => <ReviewEntry key={mark.id} page={mark.page} number={index + 1} name={mark.name}
               label={`${mark.page}pのX印（${mark.count}回）`} active={selectedMark === mark.id} disabled={deletingMarks.includes(mark.id)}
-              onOpen={() => goToMark(mark)} onDelete={() => removeMark(mark.id)}/>)}
+              onRename={name => renameEntry("marks", mark.id, name)} onOpen={() => goToMark(mark)} onDelete={() => removeMark(mark.id)}/>)}
             {!filteredMarks.length && <div className="no-results">{!activeDoc ? "PDFを開いてください" : "X印はありません"}</div>}</>}
           </div>
           {(filter === "bookmarks" ? sortedBookmarks.length > 0 : filteredMarks.length > 0) && <nav className="review-nav" aria-label={filter === "bookmarks" ? "しおりの移動" : "X印の移動"}>

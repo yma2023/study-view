@@ -149,3 +149,13 @@ container-type:inline-size;container-name:pdf-panel;
 .review-delete-arrow{fill:#f6f9ff}
 @media(pointer:coarse){.review-delete-actions button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.pdf-workspace .workspace,.pdf-workspace .grade-filters button,.pdf-workspace .review-list-toggle,.pdf-workspace .review-nav button,.pdf-workspace .review-entry{transition:none}.pdf-workspace .grade-filters button:active,.pdf-workspace .review-list-toggle:active,.pdf-workspace .review-nav button:active,.pdf-workspace .review-entry:has(.review-entry-link:active),.review-delete-actions button:active{transform:none}}
+/* Separate roomy navigation and menu targets, including on touch screens. */
+.pdf-workspace .review-entry{flex-basis:124px;height:76px}
+.pdf-workspace .review-entry-link{width:calc(100% - 44px);padding:5px 0}
+.pdf-workspace .review-entry-number{font-size:18px}
+.pdf-workspace .review-entry-close{top:0;right:0;width:44px;height:44px;color:#476a98}
+.pdf-workspace .review-entry-close:hover{background:#dbe9fc;color:#24579b}
+.review-entry-menu{display:flex;flex-direction:column;gap:6px}
+.review-entry-menu button{min-height:44px;padding:8px 12px;text-align:left;border:1px solid #cad7e9;border-radius:7px;background:#f1f6ff}
+.review-entry-menu .review-delete-confirm{color:#b95048}
+.review-delete-popover input{width:100%;min-height:44px;margin-top:6px;padding:8px;border:1px solid #cad7e9;border-radius:6px;font-size:16px;background:white}
