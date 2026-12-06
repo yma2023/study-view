@@ -5,10 +5,27 @@ import { Check, Coffee, Pause, Play } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const todayKey = () => {
-  const now = new Date();
+const todayKey = (now = new Date()) => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
+
+function completionId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+type Completion = { id: string; date: string; minutes: 25 };
+const pendingKey = "study-view:pending-pomodoros";
+function readPending(): Completion[] {
+  try {
+    const values: unknown = JSON.parse(localStorage.getItem(pendingKey) ?? "[]");
+    return Array.isArray(values) ? values.filter((item): item is Completion =>
+      typeof item?.id === "string" && typeof item?.date === "string" && item?.minutes === 25) : [];
+  } catch { return []; }
+}
 
 export function CompactTimer() {
   const [mode, setMode] = useState<"focus" | "break">("focus");
@@ -20,6 +37,8 @@ export function CompactTimer() {
   const endAt = useRef(0);
   const [completed, setCompleted] = useState<"focus" | "break" | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState<Completion[]>([]);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => setDate(todayKey()), 1000);
@@ -51,15 +70,11 @@ export function CompactTimer() {
       setMode(mode === "focus" ? "break" : "focus");
       setRemaining(mode === "focus" ? 300 : 1500);
       if (mode === "focus") {
-        void fetch("/api/notes", {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ date: todayKey(), pomodorosDelta: 1 }),
-        }).then(async response => {
-          if (!response.ok) throw new Error();
-          const data = await response.json() as { note: { pomodoros: number } | null };
-          setPomodoros(data.note?.pomodoros ?? 0);
-          setError("");
-        }).catch(() => setError("完了回数を保存できませんでした"));
+        const completion = { id: completionId(), date: todayKey(new Date(endAt.current)), minutes: 25 as const };
+        const nextPending = [...readPending(), completion];
+        try { localStorage.setItem(pendingKey, JSON.stringify(nextPending)); }
+        catch { setError("端末に記録を保持できません。この画面を閉じずに保存してください"); }
+        setPending(nextPending);
       }
     };
     const id = setInterval(tick, 250);
@@ -74,12 +89,47 @@ export function CompactTimer() {
     };
   }, [running, mode]);
 
+  useEffect(() => {
+    if (!pending.length) return;
+    let active = true;
+    void (async () => {
+      for (const completion of pending) {
+        try {
+          const response = await fetch("/api/pomodoros", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify(completion),
+          });
+          if (!response.ok) throw new Error();
+          const data = await response.json() as { note: { pomodoros: number } | null };
+          if (!active) return;
+          const remaining = readPending().filter(item => item.id !== completion.id);
+          localStorage.setItem(pendingKey, JSON.stringify(remaining));
+          setPending(current => current.filter(item => item.id !== completion.id));
+          if (completion.date === todayKey()) setPomodoros(data.note?.pomodoros ?? 0);
+          setError("");
+        } catch {
+          if (active) setError("25分の学習記録が未保存です。再試行してください");
+          return;
+        }
+      }
+    })();
+    return () => { active = false; };
+  }, [pending, retry]);
+
+  useEffect(() => {
+    setPending(readPending());
+    const retrySave = () => setRetry(value => value + 1);
+    window.addEventListener("online", retrySave);
+    return () => window.removeEventListener("online", retrySave);
+  }, []);
+
   return <>
   <div className="compact-timer" data-running={running} data-mode={mode} role="group" aria-label="ポモドーロタイマー" title={error || (mode === "focus" ? "集中タイマー" : "休憩タイマー")}>
     <span className="timer-time" aria-label={`${mode === "focus" ? "集中" : "休憩"} 残り${Math.floor(remaining / 60)}分${remaining % 60}秒`}>
       {mode === "break" && <span className="timer-break">休憩 </span>}{pad(Math.floor(remaining / 60))}:{pad(remaining % 60)}
     </span>
     <span className="timer-count">本日 <strong>{pomodoros}</strong>回{error && <span role="alert" className="text-red-600"> !</span>}</span>
+    {pending.length > 0 && <button type="button" className="timer-toggle" onClick={() => setRetry(value => value + 1)}>記録を再保存</button>}
     <button ref={toggle} type="button" className="timer-toggle" onClick={() => {
       if (!running) endAt.current = Date.now() + remaining * 1000;
       setRunning(value => !value);
@@ -92,7 +142,7 @@ export function CompactTimer() {
         <div className="timer-completion-symbol" aria-hidden="true">{completed === "focus" ? <Check/> : <Coffee/>}</div>
         <p className="timer-completion-label">{completed === "focus" ? "SESSION COMPLETE" : "BREAK COMPLETE"}</p>
         <DialogPrimitive.Title className="timer-completion-title">{completed === "focus" ? "25分、おつかれさま。" : "5分休憩が終わりました。"}</DialogPrimitive.Title>
-        <DialogPrimitive.Description className="timer-completion-description">{completed === "focus" ? "ひと息ついて、5分休みましょう。" : "次の25分を、自分のペースで。"}</DialogPrimitive.Description>
+        <DialogPrimitive.Description className="timer-completion-description">{completed === "focus" ? "25分を本日の学習時間とTOTALに記録します。ひと息ついて、5分休みましょう。" : "次の25分を、自分のペースで。"}</DialogPrimitive.Description>
         {error && <p role="alert" className="timer-completion-error">{error}</p>}
         <div className="timer-completion-actions">
           <button type="button" className="timer-completion-primary" onClick={() => {

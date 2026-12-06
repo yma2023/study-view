@@ -35,3 +35,11 @@ export const reviewHistory = sqliteTable("review_history", {
   status: text("status").$type<"done" | "missed">().notNull(),
   nextDate: text("next_date").notNull(),
 });
+
+// A completion ID makes retries safe; its insert trigger updates both daily counters atomically.
+export const pomodoroSessions = sqliteTable("pomodoro_sessions", {
+  id: text("id").primaryKey(),
+  date: text("date").notNull(),
+  minutes: integer("minutes").notNull(),
+  completedAt: text("completed_at").notNull(),
+});

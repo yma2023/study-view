@@ -80,7 +80,7 @@
 .study-note-preview li+li{margin-top:.2em}
 .study-note-preview li>p{margin:.35em 0}
 .study-note-preview>:last-child{margin-bottom:0}
-.study-note-preview strong,.study-note-preview b{font-weight:600}
+.study-note-preview strong,.study-note-preview b{font-weight:800}
 .study-note-preview blockquote{border-left-color:#b8c7d9;background:#f6f8fb;padding:.6em 1em;border-radius:0 6px 6px 0;color:#65748a}
 .study-note-preview pre{border-radius:6px;background:#f4f6f9;color:#344154;padding:16px 18px}
 .study-note-preview strong{color:#26384d}

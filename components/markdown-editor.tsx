@@ -80,7 +80,7 @@ export function MarkdownEditor({ titleControl, value, editing, imageWidths, onIm
     <TabsPrimitive.Content value="edit" forceMount hidden={!editing} className="study-editor-panel">
       <textarea ref={input} id="note-content" aria-label="本文" value={value}
         readOnly={pasting} aria-busy={pasting} spellCheck={false}
-        placeholder="学んだことを書き留める…"
+        placeholder="学んだことを書き留める…（**文字**で太字）"
         className="note-body study-note-source"
         onChange={event => onChange(event.target.value)} onPaste={onPaste}/>
     </TabsPrimitive.Content>

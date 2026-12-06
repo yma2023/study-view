@@ -11,6 +11,9 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     addEventListener(name, callback) { listeners.set(name, callback); },
     removeEventListener(name) { listeners.delete(name); },
   };
+  const storage = new Map();
+  const originalStorage = globalThis.localStorage;
+  globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
   globalThis.__timerTest = {
     useState(initial) {
       const i = cursor++;
@@ -23,7 +26,7 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     setInterval(callback) { intervals.set(++intervalId, callback); return intervalId; },
     clearInterval(id) { intervals.delete(id); },
     target,
-    async fetch(url, options) { requests.push({ url, options }); return { ok: true, json: async () => ({ note: { pomodoros: 1 } }) }; },
+    async fetch(url, options) { requests.push({ url, options }); return { ok: requests.length > 1, json: async () => ({ note: { pomodoros: 1 } }) }; },
   };
   let source = readFileSync(new URL("../components/compact-timer.tsx", import.meta.url), "utf8")
     .replace('import { useEffect, useRef, useState } from "react";', 'const { useEffect, useRef, useState, setInterval, clearInterval, fetch } = globalThis.__timerTest; const window = globalThis.__timerTest.target; const document = window;')
@@ -44,8 +47,21 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     now += 1500000;
     listeners.get("focus")();
     listeners.get("visibilitychange")();
+    tree = render();
+    effects[3]();
     await Promise.resolve(); await Promise.resolve();
     assert.equal(requests.length, 1, "focus and visibility events must not double-count completion");
+    assert.equal(requests[0].url, "/api/pomodoros");
+    assert.equal(JSON.parse(requests[0].options.body).minutes, 25);
+    assert.equal(JSON.parse(storage.get("study-view:pending-pomodoros")).length, 1, "failed saves survive reloads");
+    tree = render();
+    all(tree).find(n => n.props?.children === "記録を再保存").props.onClick();
+    render();
+    effects[3]();
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].options.body, requests[1].options.body, "retry uses the same completion ID");
+    assert.equal(JSON.parse(storage.get("study-view:pending-pomodoros")).length, 0);
     tree = render();
     assert.equal(get(tree, "dialog").props.open, true);
     assert.equal(get(tree, "title").props.children, "25分、おつかれさま。");
@@ -61,11 +77,11 @@ test("timer announces completion once, waits for acknowledgement, and offers the
     listeners.get("visibilitychange")();
     tree = render();
     assert.equal(get(tree, "title").props.children, "5分休憩が終わりました。");
-    assert.equal(requests.length, 1, "rest completion must not count as study");
+    assert.equal(requests.length, 2, "rest completion must not count as study");
     all(tree).find(n => n.props?.className === "timer-completion-dismiss").props.onClick();
     tree = render();
     assert.equal(get(tree, "dialog").props.open, false);
     assert.equal(states[2], false);
     cleanup();
-  } finally { delete globalThis.__timerTest; }
+  } finally { delete globalThis.__timerTest; if (originalStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = originalStorage; }
 });
