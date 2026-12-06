@@ -17,18 +17,19 @@ type Draft = { title: string; content: string; images: NoteImage[]; imageWidths:
 export default function FocusPage() {
   const params = useSearchParams();
   const date = params.get("date") || keyOf(new Date());
-  return <main className="study-page focus-bg"><FocusNote key={date} date={date}/></main>;
+  return <main className="study-page focus-bg"><FocusNote key={date} date={date} noteView={params.get("view") === "note"}/></main>;
 }
 
-function FocusNote({ date }: { date: string }) {
+function FocusNote({ date, noteView }: { date: string; noteView: boolean }) {
   const router = useRouter();
-  const [layout, setLayout] = useState<StudyLayout>("split");
+  const [layout, setLayout] = useState<StudyLayout>(noteView ? "note" : "split");
   useEffect(() => {
+    if (noteView) { setLayout("note"); return; }
     try {
       const saved = localStorage.getItem("study-view:layout:v1");
       if (saved === "split" || saved === "pdf" || saved === "note") setLayout(saved);
     } catch {}
-  }, []);
+  }, [noteView]);
   const changeLayout = (next: StudyLayout) => {
     setLayout(next);
     try { localStorage.setItem("study-view:layout:v1", next); } catch {}
