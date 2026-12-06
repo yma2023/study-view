@@ -306,8 +306,9 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
             title="クリックで増やす・Shift+クリックで減らす・右クリックで削除">{xLabel(mark.count)}</button>)}
           {bookmarks.filter((item) => item.page === pageNumber).map((item) =>
             <button key={item.id} className={`pdf-bookmark ${selectedBookmark === item.id ? "selected" : ""}`}
-              style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }} title={item.label}
+              style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }} title={`${item.label}・右クリックで削除`}
               aria-label={`しおり：${item.label}`}
+              onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); void removeBookmark(item); }}
               onClick={(event) => { event.stopPropagation(); chooseFilter("bookmarks"); setSidebarOpen(true); goToBookmark(item); }}>
               <Bookmark size={24} aria-hidden="true"/>
             </button>)}
