@@ -201,3 +201,23 @@
 .study-editor[data-editing="true"]>.study-editor-panel[data-state="active"]{display:flex;overflow:hidden}
 .study-note-panel .study-editor .study-note-preview{min-height:0;flex:none;padding-bottom:16px}
 .study-note-panel .study-editor .study-note-source{height:100%;min-height:0;flex:1 1 0;overflow:auto;scroll-padding-block:12px;padding-bottom:16px}
+
+/* Align the note toolbar with the PDF toolbar and give the body the full pane. */
+.study-note-panel .study-note-paper{max-width:none;width:100%;margin:0;padding:0}
+.study-note-panel .study-editor-heading{height:42px;min-height:42px;margin:0;padding:2px 4px;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none}
+.study-editor-heading .study-note-title{flex:1 0 80px;min-width:80px;width:80px;font-size:14px;height:36px;line-height:36px}
+.study-editor-heading .compact-timer{flex:none;min-height:32px;padding:2px 4px;gap:4px}
+.study-editor-heading .timer-count{display:none}
+.study-editor-heading .study-note-save{min-width:36px;min-height:36px;padding:4px}
+.study-editor-heading .study-note-save>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.study-editor-heading .study-editor-tabs{padding:0;gap:0;margin:0}
+.study-editor-heading .study-editor-tabs button{min-width:40px;min-height:34px;padding:4px 6px}
+.study-note-panel .study-editor-panel{padding:10px 12px 0}
+@media(pointer:coarse){
+.study-note-panel .study-editor-heading{height:48px;min-height:48px}
+.study-editor-heading .study-note-title{font-size:16px;height:44px;line-height:44px}
+.study-editor-heading .study-note-save{min-width:44px;min-height:44px}
+.study-editor-heading .study-editor-tabs button{min-width:44px;min-height:44px}
+.study-editor-heading .timer-toggle{min-height:44px}
+}
+@media(pointer:coarse){.study-editor-heading .compact-timer{min-height:44px;padding:0;border:0;box-shadow:none}}

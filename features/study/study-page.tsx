@@ -17,19 +17,20 @@ type Draft = { title: string; content: string; images: NoteImage[]; imageWidths:
 export default function FocusPage() {
   const params = useSearchParams();
   const date = params.get("date") || keyOf(new Date());
-  return <main className="study-page focus-bg"><FocusNote key={date} date={date} noteView={params.get("view") === "note"}/></main>;
+  return <main className="study-page focus-bg"><FocusNote key={date} date={date} noteView={params.get("view") === "note"} splitView={params.get("view") === "review"}/></main>;
 }
 
-function FocusNote({ date, noteView }: { date: string; noteView: boolean }) {
+function FocusNote({ date, noteView, splitView }: { date: string; noteView: boolean; splitView: boolean }) {
   const router = useRouter();
   const [layout, setLayout] = useState<StudyLayout>(noteView ? "note" : "split");
   useEffect(() => {
+    if (splitView) { setLayout("split"); return; }
     if (noteView) { setLayout("note"); return; }
     try {
       const saved = localStorage.getItem("study-view:layout:v1");
       if (saved === "split" || saved === "pdf" || saved === "note") setLayout(saved);
     } catch {}
-  }, [noteView]);
+  }, [noteView, splitView]);
   const changeLayout = (next: StudyLayout) => {
     setLayout(next);
     try { localStorage.setItem("study-view:layout:v1", next); } catch {}
@@ -140,28 +141,24 @@ function FocusNote({ date, noteView }: { date: string; noteView: boolean }) {
   const renderMenu = (options: StudyMenuOptions = {}) =>
     <StudyNavigation layout={layout} onLayout={changeLayout} onBack={backToCalendar} {...options}/>;
 
-  const titleControl = <><label htmlFor="note-title" className="sr-only">ノートのタイトル</label>
+  const titleControl = <>{layout === "note" && renderMenu()}<label htmlFor="note-title" className="sr-only">ノートのタイトル</label>
         <input id="note-title" value={draft.title} onChange={event => setDraft(current => ({ ...current, title: event.target.value }))}
-          disabled={!ready} placeholder="無題のノート" className="study-note-title"/></>;
-
-  return <>
-    {layout === "note" && <header className="study-note-header">{renderMenu()}<span>学習ノート</span></header>}
-    <div className="study-split" data-layout={layout}>
-      <section className="study-pdf-panel" aria-label="学習用PDF">
-        {ready ? <StudyViewer initialDocumentId={draft.documentId} onDocumentChange={selectDocument} renderMenu={renderMenu}/> : <><header className="study-note-header">{renderMenu()}</header><p className="p-6 text-sm" role="status">{error || "学習画面を読み込んでいます…"}</p></>}
-      </section>
-    <section className="study-note-panel" aria-label="学習ノート">
-      <div className="note-card study-note-paper">
-        <div className="study-note-controls">
-          <time dateTime={date} className="study-note-date">{date.replaceAll("-", " / ")}</time>
+          disabled={!ready} placeholder="無題のノート" className="study-note-title" title={date}/>
           <CompactTimer/>
           <button type="button" disabled={!ready || uploading > 0 || status === "保存中…"}
             onClick={() => { void save(); }} className="study-note-save"
             title="ノートを保存">
             {status.endsWith("保存済み") ? <Check size={14}/> : <Save size={14}/>}
             <span role="status" aria-live="polite">{status === "保存中…" ? "保存中…" : status.endsWith("保存済み") ? status : "保存"}</span>
-          </button>
-        </div>
+          </button></>;
+
+  return <>
+    <div className="study-split" data-layout={layout}>
+      <section className="study-pdf-panel" aria-label="学習用PDF">
+        {ready ? <StudyViewer initialDocumentId={draft.documentId} onDocumentChange={selectDocument} renderMenu={renderMenu}/> : <><header className="study-note-header">{renderMenu()}</header><p className="p-6 text-sm" role="status">{error || "学習画面を読み込んでいます…"}</p></>}
+      </section>
+    <section className="study-note-panel" aria-label="学習ノート">
+      <div className="note-card study-note-paper">
         {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
         {ready ? <MarkdownEditor titleControl={titleControl} value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onModeChange={setEditing} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <>{titleControl}<div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div></>}
         {uploading > 0 && <p role="status" className="mt-3 text-sm text-[var(--muted-foreground)]">画像を貼り付けています…</p>}

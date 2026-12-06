@@ -56,7 +56,7 @@ export default function Home() {
   function reviewCard(r: Review) {
     return <div key={r.id} className="blue-inset rounded-lg bg-[var(--review-soft)] p-2">
       <a href={`/focus?date=${r.source}`} className="block"><p className="text-xs font-bold text-[var(--review)]">{fmtLong(r.source)} の復習 · {r.step + 1}回目</p><p className="mt-1 truncate text-sm">{r.preview}</p></a>
-      <a href={`/focus?date=${r.source}&view=note`} aria-label={`${fmtLong(r.source)}のMarkdownを開く`} className="blue-button mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold"><NotebookPen size={16}/>Markdownを開く</a>
+      <a href={`/focus?date=${r.source}&view=review`} aria-label={`${fmtLong(r.source)}のPDFとMarkdownを開く`} className="blue-button mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold"><NotebookPen size={16}/>PDF・Markdownを開く</a>
       {r.scheduled < today && r.status === "pending" && <p className="mt-1 text-xs">予定日：{r.scheduled}</p>}
       {r.status === "pending" ? <div className="mt-1.5 flex flex-wrap gap-1.5">{(["done", "missed"] as const).map(status => <button key={status} disabled={saving || loading || r.scheduled > today || [...reviews.values()].flat().some(other => other.source === r.source && other.step < r.step && other.status === "pending")} onClick={() => void save({ kind: "review", source: r.source, step: r.step, scheduled: r.scheduled, status, today }).catch(() => {})} className={`${status === "done" ? "blue-primary" : "blue-button"} min-h-11 rounded-lg px-3 text-sm font-bold disabled:opacity-40`}>{status === "done" ? "やった" : "やらなかった"}</button>)}</div> : <p className="mt-2 text-sm font-bold">{r.status === "done" ? "✓ 実施済み" : "未実施 → 繰り越し"}</p>}
     </div>;
