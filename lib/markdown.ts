@@ -65,7 +65,7 @@ export function editorMarkdown(root: Node): string {
     }
     if (node.nodeType !== 1) return "";
     const el = node as HTMLElement;
-    if (el.hasAttribute("data-upload")) return "";
+    if (el.hasAttribute("data-upload") || el.classList?.contains("image-resize-handle")) return "";
     const tag = el.tagName.toLowerCase();
     if (tag === "pre") {
       const code = el.querySelector("code");
@@ -107,7 +107,7 @@ export function editorMarkdown(root: Node): string {
       const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
       return [row(rows[0]), row(rows[0].map(() => "---")), ...rows.slice(1).map(row)].join("\n") + "\n\n";
     }
-    if (tag === "p" || tag === "div") return `${text === "\n" ? "" : text}\n\n`;
+    if (tag === "p" || tag === "div") return !text || text === "\n" ? "<p><br></p>\n\n" : `${text}\n\n`;
     return text;
   };
   return children(root).replace(/\n{1,2}$/, "");

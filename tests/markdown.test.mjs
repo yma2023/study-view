@@ -78,3 +78,9 @@ test("headings, bold text, numbered lists and tables survive serialization", () 
   assert.match(markdown, /3\. ひとつ\n4\. ふたつ/);
   assert.match(markdown, /\| 列 \|\n\| --- \|\n\| 値 \|/);
 });
+
+test("explicit empty paragraphs survive Markdown rendering", () => {
+  const markdown = editorMarkdown(el("div", [el("p", [text("前")]), el("p", [el("br")]), el("p", [text("後")])]));
+  assert.match(markdown, /前\n\n<p><br><\/p>\n\n後/);
+  assert.match(renderMarkdown(markdown), /<p><br><\/p>/);
+});

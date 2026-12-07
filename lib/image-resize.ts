@@ -19,6 +19,7 @@ export function attachImageResizers(
   const occurrences = new Map<string, number>();
   const document = root.ownerDocument;
 
+  const frames: { frame: HTMLElement; image: HTMLImageElement }[] = [];
   for (const image of Array.from(root.querySelectorAll("img"))) {
     const src = image.getAttribute("src") ?? "";
     const occurrence = occurrences.get(src) ?? 0;
@@ -27,8 +28,10 @@ export function attachImageResizers(
     const saved = widths[key];
     const frame = document.createElement("span");
     frame.className = "resizable-note-image";
+    frame.contentEditable = "false";
     image.replaceWith(frame);
     frame.appendChild(image);
+    frames.push({ frame, image });
     image.draggable = false;
 
     const handles: HTMLButtonElement[] = [];
@@ -111,5 +114,8 @@ export function attachImageResizers(
       }, options);
     }
   }
-  return () => lifecycle.abort();
+  return () => {
+    lifecycle.abort();
+    for (const { frame, image } of frames) frame.replaceWith(image);
+  };
 }
