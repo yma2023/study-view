@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const db = getDb();
     const [notes, events, times] = await Promise.all([db.select().from(dailyNotes), db.select().from(reviewHistory), db.select().from(studyTimes)]);
-    return Response.json({ notes: notes.map(normalizeNote).filter(n => n.title || n.content || n.images.length || n.documentId || n.pomodoros), events, times }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ notes: notes.map(normalizeNote).filter(n => n.title || n.content || n.images.length || n.documentId), events, times }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "学習記録を読み込めませんでした" }, { status: 500 }); }
 }
 const date = z.string().refine(validDate);

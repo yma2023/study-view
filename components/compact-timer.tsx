@@ -49,10 +49,10 @@ export function CompactTimer() {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/notes?date=${date}`).then(async response => {
+    fetch(`/api/pomodoros?date=${date}`).then(async response => {
       if (!response.ok) throw new Error();
-      const data = await response.json() as { note: { pomodoros: number } | null };
-      if (active) { setPomodoros(data.note?.pomodoros ?? 0); setError(""); }
+      const data = await response.json() as { note?: { pomodoros: number } | null; pomodoros?: number };
+      if (active) { setPomodoros(data.pomodoros ?? data.note?.pomodoros ?? 0); setError(""); }
     }).catch(() => { if (active) setError("本日の回数を読み込めませんでした"); });
     return () => { active = false; };
   }, [date]);
@@ -103,12 +103,12 @@ export function CompactTimer() {
             body: JSON.stringify(completion),
           });
           if (!response.ok) throw new Error();
-          const data = await response.json() as { note: { pomodoros: number } | null };
+          const data = await response.json() as { note?: { pomodoros: number } | null; pomodoros?: number };
           if (!active) return;
           const remaining = readPending().filter(item => item.id !== completion.id);
           localStorage.setItem(pendingKey, JSON.stringify(remaining));
           setPending(current => current.filter(item => item.id !== completion.id));
-          if (completion.date === todayKey()) setPomodoros(data.note?.pomodoros ?? 0);
+          if (completion.date === todayKey()) setPomodoros(data.pomodoros ?? data.note?.pomodoros ?? 0);
           setError("");
         } catch {
           if (active) setError("学習記録が未保存です。再試行してください");

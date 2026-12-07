@@ -47,7 +47,7 @@ test("pomodoro completion atomically adds study time once and preserves notes", 
     assert.equal((await post({ ...session, id: "22345678-1234-4234-8234-123456789abc" })).status, 200);
     assert.equal((await post({ ...session, id: "32345678-1234-4234-8234-123456789abc", date: "2026-12-02" })).status, 200);
     assert.equal(db.prepare("SELECT SUM(minutes) AS total FROM study_times").get().total, 135);
-    assert.equal(db.prepare("SELECT pomodoros FROM daily_notes WHERE date = '2026-12-02'").get().pomodoros, 1);
+    assert.equal(db.prepare("SELECT * FROM daily_notes WHERE date = '2026-12-02'").get(), undefined);
     for (const change of [{ minutes: 0 }, { minutes: 26 }, { minutes: 1.5 }, { minutes: -25 }, { date: "2026-02-30" }, { id: "invalid" }]) {
       assert.equal((await post({ ...session, ...change })).status, 400);
     }

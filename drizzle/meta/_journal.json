@@ -57,6 +57,13 @@
       "when": 1796634075204,
       "tag": "0007_partial_focus",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796637605853,
+      "tag": "0008_timer_without_notes",
+      "breakpoints": true
     }
   ]
 }
