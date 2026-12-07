@@ -79,6 +79,34 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     onChange(editorMarkdown(event.currentTarget));
   }
 
+  function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    const root = event.currentTarget;
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || !selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    let block = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
+    while (block && block.parentElement !== root) block = block.parentElement;
+    if (block === root && range.startContainer.nodeType === 3) {
+      const node = range.startContainer;
+      block = document.createElement("p");
+      root.insertBefore(block, node);
+      block.appendChild(node);
+    }
+    if (!block || block === root || block.matches("pre,ul,ol,table")) return;
+    const text = block.textContent ?? "";
+    if (!/^(#{1,6} |---+$|[-*] )|\*\*.+\*\*/.test(text)) return;
+    event.preventDefault();
+    const template = document.createElement("template");
+    template.innerHTML = safeMarkdownHtml(text, document);
+    const next = document.createElement("p"); next.appendChild(document.createElement("br"));
+    block.replaceWith(template.content, next);
+    const caret = document.createRange(); caret.setStart(next, 0); caret.collapse(true);
+    selection.removeAllRanges(); selection.addRange(caret);
+    onChange(editorMarkdown(root));
+    next.scrollIntoView({ block: "nearest" });
+  }
+
   const onPaste = async (event: ClipboardEvent<HTMLDivElement>) => {
     const files = Array.from(event.clipboardData.items)
       .filter(item => item.kind === "file" && item.type.startsWith("image/"))
@@ -122,9 +150,9 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
         {headings.length ? <ol>{headings.map((heading, index) => <li key={index}><button type="button" onClick={() => jump(index)}>{heading.text}</button></li>)}</ol> : <p>「# 見出し」を追加すると、ここに表示されます。</p>}
       </nav>
     </div>}
-    <div className="study-editor-panel">
+    <div className="study-editor-panel" data-state="active">
       <div ref={preview} contentEditable={!pasting} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="本文" aria-readonly={pasting}
-        onInput={editRendered} onPaste={onPaste}
+        onInput={editRendered} onKeyDown={interpretEnter} onPaste={onPaste}
         className="note-body markdown-body study-note-preview study-note-editable"/>
     </div>
     {pasting && <p role="status" className="study-editor-hint">画像を貼り付けています…</p>}
