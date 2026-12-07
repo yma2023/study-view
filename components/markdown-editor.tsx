@@ -112,7 +112,26 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     const root = event.currentTarget;
     const selection = window.getSelection();
-    if (!selection?.rangeCount || !selection.isCollapsed) return;
+    if (!selection?.rangeCount) return;
+    if (!selection.isCollapsed) {
+      event.preventDefault();
+      const selected = selection.getRangeAt(0);
+      let last: Node | null = null;
+      for (const block of Array.from(root.children) as HTMLElement[]) {
+        if (!selected.intersectsNode(block) || block.matches("pre,ul,ol,table") || block.querySelector("img")) continue;
+        const text = block.innerText;
+        const template = document.createElement("template");
+        template.innerHTML = safeMarkdownHtml(text, document);
+        last = template.content.lastChild;
+        block.replaceWith(template.content);
+      }
+      if (last) {
+        const caret = document.createRange(); caret.selectNodeContents(last); caret.collapse(false);
+        selection.removeAllRanges(); selection.addRange(caret);
+        onChange(editorMarkdown(root));
+      }
+      return;
+    }
     const range = selection.getRangeAt(0);
     const anchor = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
     const pre = anchor?.closest("pre");
@@ -163,7 +182,7 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       block.appendChild(node);
     }
     if (!block || block === root || block.matches("pre,ul,ol,table")) return;
-    const text = block.textContent ?? "";
+    const text = block.innerText;
     if (!/^(#{1,6} |---+$|[-*] )|\*\*.+\*\*/.test(text)) return;
     event.preventDefault();
     const template = document.createElement("template");

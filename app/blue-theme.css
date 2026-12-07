@@ -158,3 +158,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .home-review-card>p:last-child:not(.home-review-due){margin:0;padding:8px 12px;border-top:1px solid #e1e8f1;font-size:12px;color:#64748b}
 
 .study-note-editable pre,.study-note-editable pre code{white-space:pre-wrap}
+
+/* Keep the reading editor compact; explicit empty paragraphs supply blank lines. */
+.study-note-panel .study-note-editable p{margin:0;min-height:1.75em}
+.study-note-panel .study-note-editable :is(h1,h2,h3,h4,h5,h6){margin-top:.55em;margin-bottom:.3em}
+.study-note-panel .study-note-editable ul,.study-note-panel .study-note-editable ol{margin:.25em 0}
+.study-note-panel .study-note-editable li+li{margin-top:0}
+.study-note-panel .study-note-editable li>p{margin:0}
+.study-note-panel .study-note-editable .resizable-note-image{margin:12px auto}
