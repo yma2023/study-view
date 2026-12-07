@@ -74,6 +74,23 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     }
   }, [value, imageWidths, onImageResize]);
 
+  function insertBlankParagraph() {
+    const root = preview.current;
+    if (!root) return;
+    const selection = window.getSelection();
+    let block: Node | null = selection?.anchorNode ?? null;
+    if (!block || !root.contains(block) || block === root) block = root.lastChild;
+    while (block?.parentNode && block.parentNode !== root) block = block.parentNode;
+    const paragraph = document.createElement("p");
+    paragraph.appendChild(document.createElement("br"));
+    root.insertBefore(paragraph, block?.nextSibling ?? null);
+    root.focus({ preventScroll: true });
+    const caret = document.createRange(); caret.setStart(paragraph, 0); caret.collapse(true);
+    selection?.removeAllRanges(); selection?.addRange(caret);
+    onChange(editorMarkdown(root));
+    paragraph.scrollIntoView({ block: "nearest" });
+  }
+
   function editRendered(event: FormEvent<HTMLDivElement>) {
     if ((event.nativeEvent as InputEvent).isComposing) return;
     onChange(editorMarkdown(event.currentTarget));
@@ -230,6 +247,7 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     <div className="study-editor-toolbar study-editor-heading">
       <button ref={tocButton} type="button" className="study-toc-toggle" aria-label="Markdownの目次" aria-expanded={tocOpen} aria-controls="markdown-toc" onClick={() => setTocOpen(open => !open)}><Menu size={20}/></button>
       {titleControl}
+      <button type="button" className="study-note-save" disabled={pasting} onMouseDown={event => event.preventDefault()} onClick={insertBlankParagraph}>空行を挿入</button>
     </div>
     {tocOpen && <div className="study-toc-overlay" onKeyDown={event => { if (event.key === "Escape") { setTocOpen(false); tocButton.current?.focus(); } }}>
       <button type="button" className="study-toc-backdrop" aria-label="目次を閉じる" onClick={() => { setTocOpen(false); tocButton.current?.focus(); }}/>
