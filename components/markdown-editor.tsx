@@ -80,6 +80,35 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
   }
 
   function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Backspace" && !event.nativeEvent.isComposing) {
+      const root = event.currentTarget;
+      const selection = window.getSelection();
+      if (selection?.isCollapsed && selection.rangeCount) {
+        const range = selection.getRangeAt(0);
+        const anchor = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
+        const item = anchor?.closest("li");
+        if (item && root.contains(item)) {
+          const before = range.cloneRange(); before.selectNodeContents(item); before.setEnd(range.startContainer, range.startOffset);
+          if (!before.toString() && !before.cloneContents().querySelector("img,br")) {
+            event.preventDefault();
+            const list = item.parentElement!;
+            const tail = list.cloneNode(false) as HTMLElement;
+            while (item.nextSibling) tail.appendChild(item.nextSibling);
+            const paragraph = document.createElement("p");
+            while (item.firstChild) paragraph.appendChild(item.firstChild);
+            if (!paragraph.childNodes.length) paragraph.appendChild(document.createElement("br"));
+            list.parentNode!.insertBefore(paragraph, list.nextSibling);
+            if (tail.childNodes.length) paragraph.parentNode!.insertBefore(tail, paragraph.nextSibling);
+            item.remove();
+            if (!list.children.length) list.remove();
+            range.setStart(paragraph, 0); range.collapse(true);
+            selection.removeAllRanges(); selection.addRange(range);
+            onChange(editorMarkdown(root));
+            return;
+          }
+        }
+      }
+    }
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     const root = event.currentTarget;
     const selection = window.getSelection();
