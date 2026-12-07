@@ -86,6 +86,27 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     if (!selection?.rangeCount || !selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
     const anchor = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
+    const pre = anchor?.closest("pre");
+    if (pre && root.contains(pre)) {
+      event.preventDefault();
+      const before = range.cloneRange(); before.selectNodeContents(pre); before.setEnd(range.startContainer, range.startOffset);
+      const after = range.cloneRange(); after.selectNodeContents(pre); after.setStart(range.startContainer, range.startOffset);
+      if (before.toString().endsWith("\n") && !after.toString()) {
+        const code = pre.querySelector("code") ?? pre;
+        code.textContent = (code.textContent ?? "").replace(/\n$/, "");
+        const next = document.createElement("p"); next.appendChild(document.createElement("br"));
+        pre.parentNode!.insertBefore(next, pre.nextSibling);
+        range.setStart(next, 0); range.collapse(true);
+        selection.removeAllRanges(); selection.addRange(range);
+        next.scrollIntoView({ block: "nearest" });
+      } else {
+        const newline = document.createTextNode("\n");
+        range.insertNode(newline); range.setStartAfter(newline); range.collapse(true);
+        selection.removeAllRanges(); selection.addRange(range);
+      }
+      onChange(editorMarkdown(root));
+      return;
+    }
     const item = anchor?.closest("li");
     if (item && root.contains(item) && !item.textContent?.trim() && !item.querySelector("img,ul,ol")) {
       event.preventDefault();
