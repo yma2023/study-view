@@ -60,7 +60,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-page .study-note-save{border-color:#2456ad;background:var(--blue-fill);color:#fff;box-shadow:var(--blue-primary-raise)}
 .study-page .study-note-save:disabled{box-shadow:none;opacity:.4}
 .study-page .study-note-save:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 2px #173c7922,0 1px 0 #204c9c}
-.study-note-editable{outline:none;cursor:text;min-height:100%;white-space:pre-wrap}.study-note-editable:focus{outline:none}.study-note-editable:empty:before{content:"学んだことを書き留める…";color:#91a8c6;pointer-events:none}
+.study-note-editable{outline:none;cursor:text;min-height:100%;white-space:normal}.study-note-editable:focus{outline:none}.study-note-editable:empty:before{content:"学んだことを書き留める…";color:#91a8c6;pointer-events:none}
 .study-editor-heading{border-bottom-color:#dce7f6;padding-bottom:10px}
 .study-editor-heading .study-note-title{color:#2d5385;background:transparent}
 .study-editor-heading .study-note-title:focus{box-shadow:0 2px 0 #80a8e6}
@@ -156,3 +156,5 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .home-review-actions button:disabled{opacity:.4;cursor:default}
 .home-review-actions button:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
 .home-review-card>p:last-child:not(.home-review-due){margin:0;padding:8px 12px;border-top:1px solid #e1e8f1;font-size:12px;color:#64748b}
+
+.study-note-editable pre,.study-note-editable pre code{white-space:pre-wrap}

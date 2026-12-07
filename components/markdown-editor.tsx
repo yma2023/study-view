@@ -85,6 +85,25 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     const selection = window.getSelection();
     if (!selection?.rangeCount || !selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
+    const anchor = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
+    const item = anchor?.closest("li");
+    if (item && root.contains(item) && !item.textContent?.trim() && !item.querySelector("img,ul,ol")) {
+      event.preventDefault();
+      const list = item.parentElement!;
+      const next = document.createElement("p"); next.appendChild(document.createElement("br"));
+      // Split at the empty item, preserving any following items.
+      const tail = list.cloneNode(false) as HTMLElement;
+      while (item.nextSibling) tail.appendChild(item.nextSibling);
+      list.parentNode!.insertBefore(next, list.nextSibling);
+      if (tail.childNodes.length) next.parentNode!.insertBefore(tail, next.nextSibling);
+      item.remove();
+      if (!list.children.length) list.remove();
+      const caret = document.createRange(); caret.setStart(next, 0); caret.collapse(true);
+      selection.removeAllRanges(); selection.addRange(caret);
+      onChange(editorMarkdown(root));
+      next.scrollIntoView({ block: "nearest" });
+      return;
+    }
     let block = range.startContainer.nodeType === 1 ? range.startContainer as HTMLElement : range.startContainer.parentElement;
     while (block && block.parentElement !== root) block = block.parentElement;
     if (block === root && range.startContainer.nodeType === 3) {

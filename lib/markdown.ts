@@ -57,7 +57,12 @@ export function editorMarkdown(root: Node): string {
   const escapeText = (text: string) => text.replace(/\\/g, "\\\\").replace(/([`*_[\]<>~])/g, "\\$1").replace(/\u00a0/g, " ");
   const children = (node: Node): string => Array.from(node.childNodes).map(child => serialize(child)).join("");
   const serialize = (node: Node): string => {
-    if (node.nodeType === 3) return escapeText(node.textContent ?? "");
+    if (node.nodeType === 3) {
+      const text = node.textContent ?? "";
+      // HTML indentation between block elements is not a user-entered line break.
+      if (/^[\t\r\n ]*$/.test(text) && /[\r\n]/.test(text)) return "";
+      return escapeText(text);
+    }
     if (node.nodeType !== 1) return "";
     const el = node as HTMLElement;
     if (el.hasAttribute("data-upload")) return "";
