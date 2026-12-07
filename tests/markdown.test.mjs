@@ -84,3 +84,11 @@ test("explicit empty paragraphs survive Markdown rendering", () => {
   assert.match(markdown, /前\n\n<p><br><\/p>\n\n後/);
   assert.match(renderMarkdown(markdown), /<p><br><\/p>/);
 });
+
+test("numbered lines remain ordinary text while bullet lists and code are preserved", () => {
+  const html = renderMarkdown("1. A\n2. B\n\n- 項目\n\n```\n1. code\n```");
+  assert.doesNotMatch(html, /<ol>/);
+  assert.match(html, /1\. A/);
+  assert.match(html, /<ul>/);
+  assert.match(html, /1\. code/);
+});

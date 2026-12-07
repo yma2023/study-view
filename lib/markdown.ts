@@ -6,7 +6,21 @@ const converter = new showdown.Converter({
   simpleLineBreaks: true, noHeaderId: true, literalMidWordUnderscores: true, requireSpaceBeforeHeadingText: true,
 });
 
-export const renderMarkdown = (markdown: string) => converter.makeHtml(markdown);
+export const renderMarkdown = (markdown: string) => {
+  let fence: { character: string; length: number } | null = null;
+  const literalNumbers = markdown.split("\n").map(line => {
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (marker) {
+      const run = marker[1];
+      if (!fence) fence = { character: run[0], length: run.length };
+      else if (run[0] === fence.character && run.length >= fence.length && !line.slice(marker[0].length).trim()) fence = null;
+      return line;
+    }
+    if (fence || /^(?: {4}|\t)/.test(line)) return line;
+    return line.replace(/^(\s{0,3}\d+)\.(?=\s)/, "$1\\.");
+  }).join("\n");
+  return converter.makeHtml(literalNumbers);
+};
 
 export function markdownImage(image: NoteImage) {
   const alt = image.name.replace(/\\/g, "\\\\").replace(/([\[\]])/g, "\\$1").replace(/[\r\n]/g, " ");
