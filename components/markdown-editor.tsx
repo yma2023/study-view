@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { markdownHeadings } from "@/lib/markdown-headings";
-import { editorMarkdown, markdownImage, safeMarkdownHtml } from "@/lib/markdown";
+import { editorMarkdown, safeMarkdownHtml } from "@/lib/markdown";
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
 
@@ -18,7 +19,7 @@ type Props = {
 
 export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize, onChange, uploadImage }: Props) {
   const preview = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLDivElement>(null);
+  const selectedImage = useRef<HTMLImageElement | null>(null);
   const [pasting, setPasting] = useState(false);
   const pasteInFlight = useRef(false);
   const [tocOpen, setTocOpen] = useState(false);
@@ -97,6 +98,31 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
   }
 
   function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !event.nativeEvent.isComposing) {
+      const root = event.currentTarget;
+      const markdown = editorMarkdown(root).replace(/\\([*`_~])/g, "$1");
+      root.blur();
+      flushSync(() => onChange(markdown));
+      // The window save handler runs next, using the updated draft.
+      return;
+    }
+    const image = selectedImage.current;
+    if (image && event.currentTarget.contains(image) && ["Backspace", "Delete", "Enter"].includes(event.key) && !event.nativeEvent.isComposing) {
+      event.preventDefault(); event.stopPropagation();
+      const frame = image.closest(".resizable-note-image") ?? image;
+      let block: Element = frame;
+      while (block.parentElement && block.parentElement !== event.currentTarget) block = block.parentElement;
+      const paragraph = document.createElement("p"); paragraph.appendChild(document.createElement("br"));
+      block.parentNode!.insertBefore(paragraph, block.nextSibling);
+      if (event.key !== "Enter") frame.remove();
+      selectedImage.current = null;
+      event.currentTarget.querySelectorAll("[data-image-selected]").forEach(node => node.removeAttribute("data-image-selected"));
+      const caret = document.createRange(); caret.setStart(paragraph, 0); caret.collapse(true);
+      const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(caret);
+      onChange(editorMarkdown(event.currentTarget));
+      return;
+    }
+
     if (event.key === "Backspace" && !event.nativeEvent.isComposing) {
       const root = event.currentTarget;
       const selection = window.getSelection();
@@ -223,21 +249,26 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     const element = event.currentTarget;
     const selection = window.getSelection();
     const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    const start = range?.startOffset ?? element.childNodes.length, end = range?.endOffset ?? start;
-    const original = editorMarkdown(element);
+    const marker = document.createElement("span"); marker.dataset.upload = "pending";
+    marker.contentEditable = "false"; marker.textContent = "画像を貼り付け中…";
+    const insertion = range?.cloneRange() ?? document.createRange();
+    if (!range) { insertion.selectNodeContents(element); }
+    insertion.collapse(false); insertion.insertNode(marker);
     pasteInFlight.current = true;
     setPasting(true);
     try {
       const images = await Promise.all(files.map(uploadImage));
-      const inserted = images.filter((image): image is NoteImage => image !== null).map(markdownImage);
-      if (!inserted.length) return;
-      // Retain selected text if any image fails, so a failed paste cannot erase it.
-      if (images.some(image => image === null)) inserted.unshift(original.slice(start, end));
-      const replacement = inserted.filter(Boolean).join("\n\n");
-      const text = original.slice(0, start) + replacement + original.slice(end);
-      onChange(text);
-      if (input.current) input.current.innerHTML = safeMarkdownHtml(text, document);
+      const inserted = images.filter((image): image is NoteImage => image !== null);
+      if (!inserted.length || !element.contains(marker)) return;
+      const fragment = document.createDocumentFragment();
+      for (const image of inserted) {
+        const node = document.createElement("img"); node.src = image.url; node.alt = image.name; node.contentEditable = "false";
+        fragment.appendChild(node);
+      }
+      marker.replaceWith(fragment);
+      onChange(editorMarkdown(element));
     } finally {
+      marker.remove();
       pasteInFlight.current = false;
       setPasting(false);
     }
@@ -258,7 +289,19 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     </div>}
     <div className="study-editor-panel" data-state="active">
       <div ref={preview} contentEditable={!pasting} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="本文" aria-readonly={pasting}
-        onInput={editRendered} onKeyDown={interpretEnter} onPaste={onPaste}
+        onClick={event => {
+          const target = event.target as HTMLElement;
+          if (target.closest(".image-resize-handle")) return;
+          const image = target.closest("img") as HTMLImageElement | null;
+          selectedImage.current = image;
+          event.currentTarget.querySelectorAll("[data-image-selected]").forEach(node => node.removeAttribute("data-image-selected"));
+          if (image) {
+            image.setAttribute("data-image-selected", "true");
+            event.currentTarget.focus({ preventScroll: true });
+            const range = document.createRange(); range.selectNode(image.closest(".resizable-note-image") ?? image);
+            const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
+          }
+        }} onInput={editRendered} onKeyDown={interpretEnter} onPaste={onPaste}
         className="note-body markdown-body study-note-preview study-note-editable"/>
     </div>
     {pasting && <p role="status" className="study-editor-hint">画像を貼り付けています…</p>}

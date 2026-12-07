@@ -166,3 +166,5 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-note-panel .study-note-editable li+li{margin-top:0}
 .study-note-panel .study-note-editable li>p{margin:0}
 .study-note-panel .study-note-editable .resizable-note-image{margin:12px auto}
+
+.study-note-editable img[data-image-selected]{outline:3px solid #3973cf;outline-offset:3px}

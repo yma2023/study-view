@@ -9,9 +9,10 @@ test("Markdown editor presents a single always-editable rendered document", asyn
   let source = readFileSync(new URL("../components/markdown-editor.tsx", import.meta.url), "utf8")
     .replace('"@/lib/markdown-headings"', JSON.stringify(new URL("../lib/markdown-headings.ts", import.meta.url).href))
     .replace('"lucide-react"', JSON.stringify(import.meta.resolve("lucide-react")))
+    .replace('"react-dom"', JSON.stringify(import.meta.resolve("react-dom")))
     .replace('"react"', JSON.stringify(import.meta.resolve("react")))
     .replace('"radix-ui"', JSON.stringify(import.meta.resolve("radix-ui")))
-    .replace('import { editorMarkdown, markdownImage, safeMarkdownHtml } from "@/lib/markdown";', 'const editorMarkdown = () => ""; const markdownImage = () => ""; const safeMarkdownHtml = () => "";')
+    .replace('import { editorMarkdown, safeMarkdownHtml } from "@/lib/markdown";', 'const editorMarkdown = () => ""; const markdownImage = () => ""; const safeMarkdownHtml = () => "";')
     .replace('import { attachImageResizers } from "@/lib/image-resize";', 'const attachImageResizers = () => () => {};');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   const code = outputText.replace('"react/jsx-runtime"', JSON.stringify(import.meta.resolve("react/jsx-runtime")));
