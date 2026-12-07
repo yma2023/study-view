@@ -17,13 +17,13 @@ function completionId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-type Completion = { id: string; date: string; minutes: 25 };
+type Completion = { id: string; date: string; minutes: number };
 const pendingKey = "study-view:pending-pomodoros";
 function readPending(): Completion[] {
   try {
     const values: unknown = JSON.parse(localStorage.getItem(pendingKey) ?? "[]");
     return Array.isArray(values) ? values.filter((item): item is Completion =>
-      typeof item?.id === "string" && typeof item?.date === "string" && item?.minutes === 25) : [];
+      typeof item?.id === "string" && typeof item?.date === "string" && Number.isInteger(item?.minutes) && item.minutes >= 1 && item.minutes <= 25) : [];
   } catch { return []; }
 }
 
@@ -111,7 +111,7 @@ export function CompactTimer() {
           if (completion.date === todayKey()) setPomodoros(data.note?.pomodoros ?? 0);
           setError("");
         } catch {
-          if (active) setError("25分の学習記録が未保存です。再試行してください");
+          if (active) setError("学習記録が未保存です。再試行してください");
           return;
         }
       }
@@ -153,6 +153,22 @@ export function CompactTimer() {
     } catch { setError("タイマーの状態を端末に保存できません"); }
   }, [restored, mode, remaining, running, completed]);
 
+  function resetTimer() {
+    setRunning(false); setMode("focus"); setRemaining(1500); setCompleted(null);
+    endAt.current = 0; sessionId.current = "";
+  }
+  function registerElapsed() {
+    const seconds = running ? Math.max(0, Math.ceil((endAt.current - Date.now()) / 1000)) : remaining;
+    const minutes = Math.min(25, Math.floor((1500 - seconds) / 60));
+    if (minutes < 1) return;
+    const completion = { id: sessionId.current || completionId(), date: todayKey(), minutes };
+    const nextPending = [...readPending(), completion];
+    try { localStorage.setItem(pendingKey, JSON.stringify(nextPending)); }
+    catch { setError("端末に記録を保持できません。この画面を閉じずに保存してください"); }
+    setPending(nextPending);
+    resetTimer();
+  }
+
   return <>
   <div className="compact-timer" data-running={running} data-mode={mode} role="group" aria-label="ポモドーロタイマー" title={error || (mode === "focus" ? "集中タイマー" : "休憩タイマー")}>
     <span className="timer-time" aria-label={`${mode === "focus" ? "集中" : "休憩"} 残り${Math.floor(remaining / 60)}分${remaining % 60}秒`}>
@@ -167,6 +183,8 @@ export function CompactTimer() {
       }
       setRunning(value => !value);
     }}>{running ? <Pause size={14}/> : <Play size={14} fill="currentColor"/>}{running ? "ストップ" : "スタート"}</button>
+    {mode === "focus" && <button type="button" className="timer-toggle" disabled={!restored || remaining > 1440} onClick={registerElapsed}>途中まで登録</button>}
+    <button type="button" className="timer-toggle" disabled={!restored} onClick={resetTimer}>{mode === "break" ? "休憩をスキップ" : "0分に戻す"}</button>
   </div>
   <DialogPrimitive.Root open={completed !== null} onOpenChange={open => { if (!open) setCompleted(null); }}>
     <DialogPrimitive.Portal>
@@ -184,6 +202,7 @@ export function CompactTimer() {
             setCompleted(null);
             setRunning(true);
           }}>{completed === "focus" ? "5分の休憩をはじめる" : "次の25分をはじめる"}</button>
+          {completed === "focus" && <button type="button" className="timer-completion-dismiss" onClick={resetTimer}>休憩をスキップ</button>}
           <button type="button" className="timer-completion-dismiss" onClick={() => setCompleted(null)}>閉じる</button>
         </div>
       </DialogPrimitive.Content>

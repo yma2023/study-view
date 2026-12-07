@@ -6,7 +6,7 @@ import { validDate } from "@/lib/study-plan";
 import { normalizeNote } from "@/lib/notes";
 
 const input = z.object({
-  id: z.string().uuid(), date: z.string().refine(validDate), minutes: z.literal(25),
+  id: z.string().uuid(), date: z.string().refine(validDate), minutes: z.number().int().min(1).max(25),
 });
 
 export async function POST(request: Request) {

@@ -37,7 +37,6 @@ function FocusNote({ date, noteView, splitView }: { date: string; noteView: bool
   };
   const [draft, setDraft] = useState<Draft>({ title: "", content: "", images: [], imageWidths: {}, documentId: null });
   const [ready, setReady] = useState(false);
-  const [editing, setEditing] = useState(true);
   const [status, setStatus] = useState("読み込み中…");
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
@@ -55,7 +54,6 @@ function FocusNote({ date, noteView, splitView }: { date: string; noteView: bool
       const loaded = { title: data.note?.title ?? "", content: withLegacyImages(data.note?.content ?? "", data.note?.images ?? []), images: [], imageWidths: data.note?.imageWidths ?? {}, documentId: data.note?.documentId ?? null };
       savedDraft.current = JSON.stringify(loaded);
       setDraft(loaded);
-      setEditing(!loaded.content);
       setReady(true);
       setStatus("自動保存");
     }).catch(() => { if (!controller.signal.aborted) setError("記録を読み込めませんでした。再読み込みしてください。"); });
@@ -160,7 +158,7 @@ function FocusNote({ date, noteView, splitView }: { date: string; noteView: bool
     <section className="study-note-panel" aria-label="学習ノート">
       <div className="note-card study-note-paper">
         {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-        {ready ? <MarkdownEditor titleControl={titleControl} value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} editing={editing} onModeChange={setEditing} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <>{titleControl}<div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div></>}
+        {ready ? <MarkdownEditor titleControl={titleControl} value={draft.content} imageWidths={draft.imageWidths} onImageResize={resizeImage} onChange={content => setDraft(current => ({ ...current, content, images: [] }))} uploadImage={uploadImage}/> : <>{titleControl}<div className="note-body py-6 text-sm text-[var(--muted-foreground)]">本文を読み込んでいます…</div></>}
         {uploading > 0 && <p role="status" className="mt-3 text-sm text-[var(--muted-foreground)]">画像を貼り付けています…</p>}
         {uploadError && <p role="alert" className="mt-3 text-sm text-red-600">{uploadError}</p>}
       </div>

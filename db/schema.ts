@@ -33,7 +33,7 @@ export const reviewHistory = sqliteTable("review_history", {
   source: text("source").notNull(),
   step: integer("step").notNull(),
   scheduled: text("scheduled").notNull(),
-  status: text("status").$type<"done" | "missed">().notNull(),
+  status: text("status").$type<"done" | "missed" | "pending">().notNull(),
   nextDate: text("next_date").notNull(),
 });
 

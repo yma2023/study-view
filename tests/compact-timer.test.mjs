@@ -100,5 +100,22 @@ test("timer announces completion once, waits for acknowledgement, and offers the
       effects[6]();
       assert.equal(JSON.parse(storage.get("study-view:timer")).mode, saved.mode);
     }
+    states[0] = "focus"; states[1] = 1079; states[2] = false;
+    tree = render();
+    all(tree).find(n => n.props?.children === "途中まで登録").props.onClick();
+    assert.equal(states[1], 1500);
+    assert.equal(states[2], false);
+    assert.equal(JSON.parse(storage.get("study-view:pending-pomodoros"))[0].minutes, 7);
+    states[0] = "break"; states[1] = 200; states[2] = true;
+    tree = render();
+    all(tree).find(n => n.props?.children === "休憩をスキップ").props.onClick();
+    assert.equal(states[0], "focus");
+    assert.equal(states[1], 1500);
+    assert.equal(states[2], false);
+    states[1] = 1200;
+    tree = render();
+    all(tree).find(n => n.props?.children === "0分に戻す").props.onClick();
+    assert.equal(states[1], 1500);
+    assert.equal(JSON.parse(storage.get("study-view:pending-pomodoros")).length, 1);
   } finally { delete globalThis.__timerTest; if (originalStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = originalStorage; }
 });

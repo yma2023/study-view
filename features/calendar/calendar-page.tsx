@@ -12,7 +12,7 @@ const parseDate = (s: string) => { const [y,m,d] = s.split("-").map(Number); ret
 const fmtLong = (s: string) => new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short" }).format(parseDate(s));
 
 export default function Home() {
-  const today = dateKey(new Date());
+  const [today, setToday] = useState(() => dateKey(new Date()));
   const [cursor, setCursor] = useState(new Date());
   const [selected, setSelected] = useState(today);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -28,12 +28,13 @@ export default function Home() {
     setNotes(data.notes); setEvents(data.events); setTimes(data.times);
   }
   useEffect(() => {
-    const refresh = () => { load().catch(e => setError(e.message)).finally(() => setLoading(false)); };
+    const refresh = () => { setToday(dateKey(new Date())); load().catch(e => setError(e.message)).finally(() => setLoading(false)); };
     refresh();
+    const midnightCheck = window.setInterval(() => setToday(dateKey(new Date())), 1000);
     window.addEventListener("focus", refresh);
     const visibility = () => { if (!document.hidden) refresh(); };
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", visibility); };
+    return () => { window.clearInterval(midnightCheck); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   async function save(body: object) {
     setSaving(true); setError("");
@@ -47,11 +48,11 @@ export default function Home() {
   const noteMap = useMemo(() => new Map(notes.map(n => [n.date, n])), [notes]);
   const reviews = useMemo(() => {
     const map = new Map<string, Review[]>();
-    for (const review of planReviews(notes, events)) {
+    for (const review of planReviews(notes, events, today)) {
       const list = map.get(review.scheduled) ?? []; list.push(review); map.set(review.scheduled, list);
     }
     return map;
-  }, [notes, events]);
+  }, [notes, events, today]);
   const overdue = [...reviews.values()].flat().filter(r => r.status === "pending" && r.scheduled < today);
   function reviewCard(r: Review) {
     return <div key={r.id} className="home-review-card">
@@ -61,7 +62,7 @@ export default function Home() {
         <span className="home-review-open-label"><NotebookPen size={14}/>教材とノートを開く<ArrowUpRight size={14}/></span>
       </a>
       {r.scheduled < today && r.status === "pending" && <p className="home-review-due">予定日：{r.scheduled}</p>}
-      {r.status === "pending" ? <div className="home-review-actions">{(["done", "missed"] as const).map(status => <button key={status} disabled={saving || loading || r.scheduled > today || [...reviews.values()].flat().some(other => other.source === r.source && other.step < r.step && other.status === "pending")} onClick={() => void save({ kind: "review", source: r.source, step: r.step, scheduled: r.scheduled, status, today }).catch(() => {})} className={status === "done" ? "home-review-done" : "home-review-missed"}>{status === "done" ? "やった" : "やらなかった"}</button>)}</div> : <p className="mt-2 text-sm font-bold">{r.status === "done" ? "✓ 実施済み" : "未実施 → 繰り越し"}</p>}
+      {r.status === "pending" ? <div className="home-review-actions">{(["done"] as const).map(status => <button key={status} disabled={saving || loading || r.scheduled > today || [...reviews.values()].flat().some(other => other.source === r.source && other.step < r.step && other.status === "pending")} onClick={() => void save({ kind: "review", source: r.source, step: r.step, scheduled: r.id.split(":")[2], status, today }).catch(() => {})} className="home-review-done">やった</button>)}</div> : <p className="mt-2 text-sm font-bold">{r.status === "done" ? "✓ 実施済み" : "未実施 → 繰り越し"}</p>}
     </div>;
   }
   const year = cursor.getFullYear(), month = cursor.getMonth();
@@ -76,6 +77,7 @@ export default function Home() {
         <div className="grid grid-cols-7 border-b border-[var(--line)] bg-[var(--wash)] text-center text-xs font-bold text-[var(--muted-foreground)]">{["日","月","火","水","木","金","土"].map(d => <div key={d} className="py-1.5">{d}</div>)}</div><div className="grid grid-cols-7">{cells.map((key, i) => key ? <div key={key} role="button" aria-pressed={key === selected} tabIndex={0} onClick={() => setSelected(key)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") setSelected(key) }} className={`calendar-cell ${key === selected ? "selected" : ""} ${key === today ? "today" : ""}`}><span className="day-number">{parseDate(key).getDate()}</span><div className="mt-auto space-y-1 text-left">{times.find(t => t.date === key)?.minutes ? <span className="block text-[10px] font-bold">{times.find(t => t.date === key)?.minutes}分</span> : null}{noteMap.has(key) && <a href={`/focus?date=${key}`} onClick={event => event.stopPropagation()} className="block truncate rounded-md bg-[var(--done-soft)] px-1.5 py-1 text-[11px] font-bold text-[var(--done)] hover:ring-1 hover:ring-[var(--done)]">● {noteMap.get(key)?.title || "タイトルなし"}</a>}{reviews.get(key)?.some(r => r.status === "pending") && <span className="block truncate rounded-md bg-[var(--review-soft)] px-1.5 py-1 text-[11px] font-bold text-[var(--review)]">↻ 復習 {reviews.get(key)?.filter(r => r.status === "pending").length}件</span>}</div></div> : <div key={i} className="calendar-cell empty" />)}</div>{loading && <p className="p-5 text-sm text-[var(--muted-foreground)]">記録を読み込んでいます…</p>}</div>
       <aside className="calendar-sidebar grid content-start gap-2 sm:grid-cols-2 lg:grid-cols-1"><div className="blue-highlight rounded-xl bg-[var(--ink)] p-3 text-white shadow-sm"><div className="flex items-center justify-between gap-2"><h2 className="text-lg font-black">{fmtLong(selected)}</h2>{selectedNote && <span className="text-xs text-white/60">🍅 {selectedNote.pomodoros}</span>}</div>{selectedNote && <p className="mt-1 truncate text-sm text-white/80">{selectedNote.title || "タイトルなし"}</p>}<a href={`/focus?date=${selected}`} className="blue-button mt-2 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-3 text-sm font-bold text-[var(--ink)]"><NotebookPen size={16}/>学習を開く</a></div>
         <div className="home-reviews blue-surface rounded-xl border border-[var(--line)] bg-white p-3"><div className="flex items-center gap-2"><CalendarDays className="text-[var(--review)]" size={19}/><h3 className="font-black">復習</h3></div>{selectedReviews.length ? <div className="home-review-list mt-2 max-h-72 space-y-1.5 overflow-y-auto">{selectedReviews.map(reviewCard)}</div> : <p className="mt-2 text-sm leading-5 text-[var(--muted-foreground)]">予定なし</p>}</div>
+        {events.length > 0 && <details className="blue-surface rounded-xl border p-3"><summary className="cursor-pointer text-sm font-bold">復習記録を変更</summary><div className="mt-2 max-h-72 space-y-3 overflow-y-auto">{events.slice().sort((a,b) => b.scheduled.localeCompare(a.scheduled)).map(event => <div key={event.id} className="text-sm"><p>{event.scheduled} · {fmtLong(event.source)}の{event.step + 1}回目</p><label>記録 <select aria-label={`${event.scheduled}の復習記録`} value={event.status} disabled={saving || loading} className="min-h-11 rounded border px-2" onChange={e => void save({ kind: "review-update", id: event.id, status: e.target.value }).catch(() => {})}><option value="done">やった</option><option value="missed">未実施</option><option value="pending">未記録に戻す</option></select></label></div>)}</div></details>}
         {overdue.length > 0 && <details className="home-overdue blue-surface rounded-xl border border-[var(--line)] bg-white p-3"><summary className="cursor-pointer text-sm font-bold">未記録の復習 · {overdue.length}件</summary><div className="home-review-list mt-2 max-h-72 space-y-1.5 overflow-y-auto">{overdue.map(reviewCard)}</div></details>}
       </aside>
     </section>

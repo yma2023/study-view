@@ -26,3 +26,10 @@ test("calendar arithmetic handles leap years and rejects impossible dates", () =
   assert.equal(validDate("2026-02-30"), false);
   assert.equal(validDate("2028-02-29"), true);
 });
+test("uncompleted reviews roll over to today and shift the following schedule", () => {
+  const result = planReviews(notes, [], "2026-12-07");
+  assert.deepEqual(result.map(r => r.scheduled), ["2026-12-07", "2026-12-09", "2026-12-13", "2026-12-20", "2027-01-05"]);
+  assert.equal(result[0].id, "2026-12-01:0:2026-12-02");
+  const restored = planReviews(notes, [{ id: result[0].id, source: notes[0].date, step: 0, scheduled: "2026-12-02", status: "pending", nextDate: "2026-12-07" }], "2026-12-07");
+  assert.deepEqual(restored, result);
+});

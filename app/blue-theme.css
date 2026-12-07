@@ -60,13 +60,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-page .study-note-save{border-color:#2456ad;background:var(--blue-fill);color:#fff;box-shadow:var(--blue-primary-raise)}
 .study-page .study-note-save:disabled{box-shadow:none;opacity:.4}
 .study-page .study-note-save:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 2px #173c7922,0 1px 0 #204c9c}
+.study-note-editable{outline:none;cursor:text;min-height:100%;white-space:pre-wrap}.study-note-editable:focus{outline:none}.study-note-editable:empty:before{content:"学んだことを書き留める…";color:#91a8c6;pointer-events:none}
 .study-editor-heading{border-bottom-color:#dce7f6;padding-bottom:10px}
 .study-editor-heading .study-note-title{color:#2d5385;background:transparent}
 .study-editor-heading .study-note-title:focus{box-shadow:0 2px 0 #80a8e6}
 .study-note-title::placeholder{color:#91a8c6}
 .study-editor-tabs{gap:5px;padding:4px;border-color:#cfddf0;border-radius:9px;background:#e9f0fb;box-shadow:inset 0 1px 3px #315b900e}
 .study-editor-tabs button{min-width:54px;padding:4px 10px;border-color:#c9d9ef;border-radius:6px;background:var(--blue-face);box-shadow:inset 0 1px 0 #fff,0 2px 0 #c4d5eb;color:#54749f}
-.study-editor-tabs button[data-state="active"],.study-editor-tabs button[data-state="active"]:hover{border-color:#2456ad;background:var(--blue-fill);color:#fff;font-weight:600;box-shadow:var(--blue-primary-raise)}
 .study-editor-tabs button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 2px #315b9020}
 .study-note-preview :is(h1,h2,h3,h4,h5,h6){color:#2d548a}
 .study-note-preview strong{color:#24579b}
@@ -149,7 +149,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .home-review-open:hover{background:#f8faff}
 .home-review-open:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
 .home-review-due{margin:0;padding:0 12px 8px;font-size:11px;color:#8b6a44}
-.home-review-actions{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e1e8f1}
+.home-review-actions{display:grid;grid-template-columns:1fr;border-top:1px solid #e1e8f1}
 .home-review-actions button{min-width:0;min-height:44px;padding:8px 4px;border:0;border-radius:0;background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;box-shadow:none}
 .home-review-actions .home-review-done{border-right:1px solid #e1e8f1;background:#edf4ff;color:#3265a8}
 .home-review-actions button:hover:not(:disabled){background:#e4edfa;color:#285da4}

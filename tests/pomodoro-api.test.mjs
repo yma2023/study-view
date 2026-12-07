@@ -48,12 +48,17 @@ test("pomodoro completion atomically adds study time once and preserves notes", 
     assert.equal((await post({ ...session, id: "32345678-1234-4234-8234-123456789abc", date: "2026-12-02" })).status, 200);
     assert.equal(db.prepare("SELECT SUM(minutes) AS total FROM study_times").get().total, 135);
     assert.equal(db.prepare("SELECT pomodoros FROM daily_notes WHERE date = '2026-12-02'").get().pomodoros, 1);
-    for (const change of [{ minutes: 5 }, { minutes: -25 }, { date: "2026-02-30" }, { id: "invalid" }]) {
+    for (const change of [{ minutes: 0 }, { minutes: 26 }, { minutes: 1.5 }, { minutes: -25 }, { date: "2026-02-30" }, { id: "invalid" }]) {
       assert.equal((await post({ ...session, ...change })).status, 400);
     }
+    const partial = { ...session, id: "52345678-1234-4234-8234-123456789abc", minutes: 7 };
+    assert.equal((await post(partial)).status, 200);
+    assert.equal((await post(partial)).status, 200);
+    assert.equal(db.prepare("SELECT minutes FROM study_times WHERE date = '2026-12-01'").get().minutes, 117);
+    assert.equal(db.prepare("SELECT pomodoros FROM daily_notes WHERE date = '2026-12-01'").get().pomodoros, 2);
     db.exec("UPDATE study_times SET minutes = 1440 WHERE date = '2026-12-01'");
     assert.equal((await post({ ...session, id: "42345678-1234-4234-8234-123456789abc" })).status, 500);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM pomodoro_sessions").get().count, 3, "failed additions roll back their session too");
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM pomodoro_sessions").get().count, 4, "failed additions roll back their session too");
     assert.equal(db.prepare("SELECT pomodoros FROM daily_notes WHERE date = '2026-12-01'").get().pomodoros, 2);
 
   } finally { db.close(); delete globalThis.__pomodoroTest; }
