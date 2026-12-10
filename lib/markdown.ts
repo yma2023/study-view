@@ -70,6 +70,16 @@ export function safeMarkdownHtml(markdown: string, document: Document) {
 export function editorMarkdown(root: Node): string {
   const escapeText = (text: string) => text.replace(/\\/g, "\\\\").replace(/([`*_[\]<>~])/g, "\\$1").replace(/\u00a0/g, " ");
   const children = (node: Node): string => Array.from(node.childNodes).map(child => serialize(child)).join("");
+  // Browsers can leave empty formatting at the caret (including around pasted
+  // images). Empty/whitespace-only emphasis becomes literal Markdown markers;
+  // surrounding whitespace must also stay outside the delimiters.
+  const emphasis = (text: string, delimiter: string): string => {
+    const content = text.trim();
+    if (!content) return text;
+    const leading = text.slice(0, text.length - text.trimStart().length);
+    const trailing = text.slice(text.trimEnd().length);
+    return `${leading}${delimiter}${content}${delimiter}${trailing}`;
+  };
   const serialize = (node: Node): string => {
     if (node.nodeType === 3) {
       const text = node.textContent ?? "";
@@ -99,9 +109,9 @@ export function editorMarkdown(root: Node): string {
     }
     const text = children(el);
     if (/^h[1-6]$/.test(tag)) return `${"#".repeat(Number(tag[1]))} ${text.trimEnd()}\n\n`;
-    if (tag === "strong" || tag === "b") return `**${text}**`;
-    if (tag === "em" || tag === "i") return `*${text}*`;
-    if (tag === "del" || tag === "s") return `~~${text}~~`;
+    if (tag === "strong" || tag === "b") return emphasis(text, "**");
+    if (tag === "em" || tag === "i") return emphasis(text, "*");
+    if (tag === "del" || tag === "s") return emphasis(text, "~~");
     if (tag === "a") {
       const href = el.getAttribute("href");
       return href && safeMarkdownUrl(href) ? `[${text}](<${href.replace(/>/g, "%3E")}>)` : text;

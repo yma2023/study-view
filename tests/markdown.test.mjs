@@ -61,6 +61,26 @@ test("unfinished image uploads are never serialized into saved Markdown", () => 
   assert.equal(editorMarkdown(body), "前後");
 });
 
+test("pasted images beside empty browser formatting do not introduce emphasis markers", () => {
+  for (const tag of ["strong", "b", "em", "i", "del", "s"]) {
+    const body = el("div", [el("p", [
+      el(tag),
+      el("img", [], { src: image.url, alt: image.name }),
+      el(tag, [text("\u00a0")]),
+      el(tag, [el("span", [text("画像を貼り付け中…")], { "data-upload": "pending" })]),
+    ])]);
+    assert.equal(editorMarkdown(body), `${markdownImage(image)} `, tag);
+  }
+});
+
+test("formatting keeps boundary whitespace outside Markdown delimiters", () => {
+  const markdown = editorMarkdown(el("div", [el("p", [el("strong", [text(" 太字\u00a0")])])]));
+  assert.equal(markdown, " **太字** ");
+  assert.match(renderMarkdown(markdown), /<strong>太字<\/strong>/);
+  const formattedImage = editorMarkdown(el("div", [el("strong", [el("img", [], { src: image.url, alt: image.name })])]));
+  assert.equal(formattedImage, `**${markdownImage(image)}**`);
+});
+
 test("code serialization preserves indentation, blank lines, language, and nested fences", () => {
   const code = "  first\n\n```\n    last\n";
   const markdown = editorMarkdown(el("div", [el("pre", [el("code", [text(code)], { class: "language-js" })])]));
