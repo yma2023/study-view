@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { dailyNotes, reviewHistory, studyTimes } from "@/db/schema";
@@ -14,6 +14,7 @@ export async function GET() {
 }
 const date = z.string().refine(validDate);
 const input = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("note-delete"), date, updatedAt: z.string().min(1) }),
   z.object({ kind: z.literal("review-update"), id: z.string().min(1), status: z.enum(["done", "missed", "pending"]) }),
   z.object({ kind: z.literal("time"), date, minutes: z.number().int().min(0).max(1440), baseMinutes: z.number().int().min(0).max(1440) }),
   z.object({ kind: z.literal("review"), source: date, step: z.number().int().min(0).max(4), scheduled: date, status: z.enum(["done", "missed"]), today: date }),
@@ -23,7 +24,10 @@ export async function POST(request: Request) {
     const parsed = input.safeParse(await request.json());
     if (!parsed.success) return Response.json({ error: "入力内容を確認してください" }, { status: 400 });
     const body = parsed.data, db = getDb();
-    if (body.kind === "review-update") {
+    if (body.kind === "note-delete") {
+      const deleted = await db.delete(dailyNotes).where(and(eq(dailyNotes.date, body.date), eq(dailyNotes.updatedAt, body.updatedAt))).returning();
+      if (!deleted.length) return Response.json({ error: "ノートが更新されています。再読み込みして確認してください" }, { status: 409 });
+    } else if (body.kind === "review-update") {
       const [event] = await db.select().from(reviewHistory).where(eq(reviewHistory.id, body.id));
       if (!event) return Response.json({ error: "記録が見つかりません" }, { status: 404 });
       const actionDate = event.status === "missed" ? addDays(event.nextDate, -1) : event.nextDate;

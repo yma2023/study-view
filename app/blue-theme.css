@@ -168,3 +168,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-note-panel .study-note-editable .resizable-note-image{margin:12px auto}
 
 .study-note-editable img[data-image-selected]{outline:3px solid #3973cf;outline-offset:3px}
+
+.home-review-result{padding:10px 12px;color:#426a9e;font-size:12px}
+.home-review-edit{border-top:1px solid #e1e8f1}
+.home-review-edit summary{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:#edf4ff;color:#3265a8;font-size:12px;list-style:none}
+.home-review-edit summary::-webkit-details-marker{display:none}
+.home-review-edit>div{display:grid;grid-template-columns:1fr}
+.home-review-edit button+button{border-top:1px solid #e1e8f1}
+.home-review-edit summary:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
+.calendar-home .home-note-delete{background:#fff5f5;color:#a13a43;border:1px solid #edcdd1}

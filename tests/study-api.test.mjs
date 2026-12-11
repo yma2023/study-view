@@ -61,5 +61,13 @@ test("study API persists time, rejects stale edits, and records reviews once in 
     assert.equal(plan.planReviews([{ date: "2026-12-01", title: "単語" }], history)[0].status, "pending");
     assert.equal((await post({ ...review, status: "done" })).status, 200);
     assert.equal((await post({ ...review, status: "done" })).status, 409);
+    const remove = updatedAt => post({ kind: "note-delete", date: "2026-12-01", updatedAt });
+    assert.equal((await remove("stale")).status, 409);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM daily_notes").get().count, 1);
+    assert.equal((await remove("2026-12-01")).status, 200);
+    const afterDelete = await (await api.GET()).json();
+    assert.equal(afterDelete.notes.length, 0);
+    assert.equal(afterDelete.events.length, 2);
+    assert.equal(afterDelete.times[0].minutes, 75);
   } finally { db.close(); delete globalThis.__studyTest; }
 });

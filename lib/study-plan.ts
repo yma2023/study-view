@@ -30,3 +30,13 @@ export function planReviews(notes: { date: string; title: string }[], events: Re
   }
   return result;
 }
+
+// Recorded activity belongs to the action day, independently of recalculated plans.
+export function reviewActivity(notes: { date: string; title: string }[], events: ReviewEvent[]): Review[] {
+  const titles = new Map(notes.map(note => [note.date, note.title]));
+  return events.filter(event => event.status !== "pending").map(event => ({
+    id: event.id, source: event.source, step: event.step,
+    scheduled: event.status === "missed" ? addDays(event.nextDate, -1) : event.nextDate,
+    preview: titles.get(event.source) || "学習ノート", status: event.status,
+  }));
+}
