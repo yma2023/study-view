@@ -112,3 +112,45 @@ test("numbered lines remain ordinary text while bullet lists and code are preser
   assert.match(html, /<ul>/);
   assert.match(html, /1\. code/);
 });
+
+
+test("typed fences across editable paragraphs become code without inherited bold or lost indentation", () => {
+  const body = el("div", [
+    el("p", [el("strong", [text("```js")])]),
+    el("p", [el("strong", [text("  const a = 1;")])]),
+    el("p", [el("br")]),
+    el("p", [text("    a;")]),
+    el("p", [text("```")]),
+    el("p", [text("後の文章")]),
+  ]);
+  const markdown = editorMarkdown(body);
+  assert.equal(markdown, "```js\n  const a = 1;\n\n    a;\n```\n\n後の文章");
+  const html = renderMarkdown(markdown);
+  assert.match(html, /<pre><code class="js language-js">/);
+  assert.match(html, /  const a = 1;\n\n    a;/);
+  assert.doesNotMatch(html, /<strong>/);
+});
+
+test("pasted multiline fences and tilde fences render, incomplete fences remain literal", () => {
+  for (const marker of ["```", "~~~~"]) {
+    const markdown = editorMarkdown(el("div", [el("p", [text(`${marker}\n  code\n${marker}`)])]));
+    assert.match(renderMarkdown(markdown), /<pre><code>  code/);
+  }
+  assert.doesNotMatch(renderMarkdown(editorMarkdown(el("div", [el("p", [text("```")]), el("p", [text("まだ入力中")])]))), /<pre>/);
+});
+
+test("a separator typed with inherited bold becomes a rule and preserves surrounding bold", () => {
+  const markdown = editorMarkdown(el("div", [el("p", [el("strong", [text("太字の文章")])]), el("p", [el("strong", [text("---")])]), el("p", [text("後")])]));
+  assert.match(markdown, /\*\*太字の文章\*\*\n\n---\n\n後/);
+  assert.match(renderMarkdown(markdown), /<hr/);
+  assert.match(renderMarkdown(markdown), /<strong>太字の文章<\/strong>/);
+  const code = editorMarkdown(el("div", [el("pre", [el("code", [text("---")])])]));
+  assert.doesNotMatch(renderMarkdown(code), /<hr/);
+});
+
+test("explicit save interprets inline markers but keeps escapes inside code untouched", () => {
+  const body = el("div", [el("p", [text("**太字**")]), el("pre", [el("code", [text("\\* literal and `code`")])])]);
+  const markdown = editorMarkdown(body, true);
+  assert.match(renderMarkdown(markdown), /<strong>太字<\/strong>/);
+  assert.ok(markdown.includes("\\* literal and `code`"));
+});

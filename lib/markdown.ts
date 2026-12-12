@@ -66,9 +66,50 @@ export function safeMarkdownHtml(markdown: string, document: Document) {
   return template.innerHTML;
 }
 
+/** Read visible editable lines without carrying bold/italic into Markdown syntax. */
+function editorLineText(node: Node): string {
+  if (node.nodeType === 3) return (node.textContent ?? "").replace(/\u00a0/g, " ");
+  const element = node as HTMLElement;
+  if (element.tagName === "BR") return "\n";
+  if (element.classList?.contains("image-resize-handle")) return "";
+  return Array.from(node.childNodes).map(child => {
+    const text = editorLineText(child);
+    return child.nodeType === 1 && /^(P|DIV)$/.test((child as HTMLElement).tagName) ? text + "\n" : text;
+  }).join("");
+}
+
+export function editorFenceAt(nodes: Node[], start: number) {
+  const lines: string[] = [];
+  let opening: RegExpMatchArray | null = null;
+  for (let end = start; end < nodes.length; end++) {
+    const node = nodes[end] as HTMLElement;
+    if (end > start && node.nodeType === 3 && /^[\t\r\n ]*$/.test(node.textContent ?? "") && /[\r\n]/.test(node.textContent ?? "")) continue;
+    if (node.nodeType === 1 && (/^(PRE|UL|OL|TABLE)$/.test(node.tagName) || node.querySelector("img"))) return null;
+    const current = editorLineText(node).split("\n");
+    // A placeholder BR is one empty editable line, not two code lines.
+    if (current.length === 2 && current.every(line => !line)) current.pop();
+    for (let index = 0; index < current.length; index++) {
+      const line = current[index];
+      if (!opening) {
+        opening = line.match(/^ {0,3}(`{3,}|~{3,})([^`~]*)$/);
+        if (!opening) return null;
+        lines.push(line); continue;
+      }
+      const closing = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
+      if (closing && closing[1][0] === opening[1][0] && closing[1].length >= opening[1].length) {
+        if (current.slice(index + 1).some(value => value.trim())) return null;
+        lines.push(line);
+        return { end, markdown: lines.join("\n") };
+      }
+      lines.push(line);
+    }
+  }
+  return null;
+}
+
 // Serialize browser editing markup without collapsing code indentation or empty paragraphs.
-export function editorMarkdown(root: Node): string {
-  const escapeText = (text: string) => text.replace(/\\/g, "\\\\").replace(/([`*_[\]<>~])/g, "\\$1").replace(/\u00a0/g, " ");
+export function editorMarkdown(root: Node, interpretInline = false): string {
+  const escapeText = (text: string) => text.replace(/\\/g, "\\\\").replace(interpretInline ? /([\[\]<>])/g : /([`*_[\]<>~])/g, "\\$1").replace(/\u00a0/g, " ");
   const children = (node: Node): string => Array.from(node.childNodes).map(child => serialize(child)).join("");
   // Browsers can leave empty formatting at the caret (including around pasted
   // images). Empty/whitespace-only emphasis becomes literal Markdown markers;
@@ -107,6 +148,7 @@ export function editorMarkdown(root: Node): string {
       const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
       return `${fence}${pad}${text}${pad}${fence}`;
     }
+    if ((tag === "p" || tag === "div") && !el.querySelector("img") && /^ {0,3}(?:-[ \t]*){3,}$/.test(editorLineText(el).trimEnd())) return "---\n\n";
     const text = children(el);
     if (/^h[1-6]$/.test(tag)) return `${"#".repeat(Number(tag[1]))} ${text.trimEnd()}\n\n`;
     if (tag === "strong" || tag === "b") return emphasis(text, "**");
@@ -134,5 +176,12 @@ export function editorMarkdown(root: Node): string {
     if (tag === "p" || tag === "div") return !text || text === "\n" ? "<p><br></p>\n\n" : `${text}\n\n`;
     return text;
   };
-  return children(root).replace(/\n{1,2}$/, "");
+  const nodes = Array.from(root.childNodes);
+  let markdown = "";
+  for (let index = 0; index < nodes.length; index++) {
+    const fence = editorFenceAt(nodes, index);
+    if (fence) { markdown += fence.markdown + "\n\n"; index = fence.end; }
+    else markdown += serialize(nodes[index]);
+  }
+  return markdown.replace(/\n{1,2}$/, "");
 }

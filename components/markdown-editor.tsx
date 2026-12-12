@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode, type 
 import { flushSync } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { markdownHeadings } from "@/lib/markdown-headings";
-import { editorMarkdown, safeMarkdownHtml } from "@/lib/markdown";
+import { editorMarkdown, editorFenceAt, safeMarkdownHtml } from "@/lib/markdown";
+import { separateEditorImages, editorImageSelected, protectEditorImageBoundary } from "@/lib/editor-images";
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
 
@@ -55,6 +56,7 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       const focused = active && preview.current.contains(active) ? { key: active.dataset.resizeKey, edge: active.dataset.resizeEdge } : null;
       const currentMarkdown = editorMarkdown(preview.current);
       if (document.activeElement !== preview.current || currentMarkdown !== value) preview.current.innerHTML = safeMarkdownHtml(value, document);
+      separateEditorImages(preview.current);
       const rendered = Array.from(preview.current.querySelectorAll("h1"));
       let start = 0;
       markdownHeadings(value).forEach((heading, index) => {
@@ -74,6 +76,20 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       return cleanup;
     }
   }, [value, imageWidths, onImageResize]);
+
+  useEffect(() => {
+    const root = preview.current;
+    if (!root) return;
+    function beforeInput(event: Event) {
+      const input = event as InputEvent;
+      if (input.isComposing || !/^delete.*(?:Backward|Forward)$/.test(input.inputType)) return;
+      if (protectEditorImageBoundary(root!, window.getSelection(), input.inputType.endsWith("Backward"))) {
+        event.preventDefault(); onChange(editorMarkdown(root!));
+      }
+    }
+    root.addEventListener("beforeinput", beforeInput);
+    return () => root.removeEventListener("beforeinput", beforeInput);
+  }, [onChange]);
 
   function insertBlankParagraph() {
     const root = preview.current;
@@ -100,11 +116,16 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
   function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !event.nativeEvent.isComposing) {
       const root = event.currentTarget;
-      const markdown = editorMarkdown(root).replace(/\\([*`_~])/g, "$1");
+      const markdown = editorMarkdown(root, true);
       root.blur();
       flushSync(() => onChange(markdown));
       // The window save handler runs next, using the updated draft.
       return;
+    }
+    const selectionNow = window.getSelection();
+    if (selectedImage.current && !editorImageSelected(selectedImage.current, selectionNow)) {
+      selectedImage.current = null;
+      event.currentTarget.querySelectorAll("[data-image-selected]").forEach(node => node.removeAttribute("data-image-selected"));
     }
     const image = selectedImage.current;
     if (image && event.currentTarget.contains(image) && ["Backspace", "Delete", "Enter"].includes(event.key) && !event.nativeEvent.isComposing) {
@@ -121,6 +142,11 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(caret);
       onChange(editorMarkdown(event.currentTarget));
       return;
+    }
+
+    if ((event.key === "Backspace" || event.key === "Delete") && !event.nativeEvent.isComposing
+      && protectEditorImageBoundary(event.currentTarget, selectionNow, event.key === "Backspace")) {
+      event.preventDefault(); onChange(editorMarkdown(event.currentTarget)); return;
     }
 
     if (event.key === "Backspace" && !event.nativeEvent.isComposing) {
@@ -226,6 +252,25 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     }
     if (!block || block === root || block.matches("pre,ul,ol,table")) return;
     const text = block.innerText;
+    if (/^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(text.trimEnd())) {
+      const nodes: Node[] = Array.from(root.childNodes);
+      const current = nodes.indexOf(block);
+      for (let index = 0; index <= current; index++) {
+        const fence = editorFenceAt(nodes, index);
+        if (!fence || fence.end !== current) continue;
+        event.preventDefault();
+        const template = document.createElement("template");
+        template.innerHTML = safeMarkdownHtml(fence.markdown, document);
+        const next = document.createElement("p"); next.appendChild(document.createElement("br"));
+        template.content.appendChild(next);
+        const replace = document.createRange();
+        replace.setStartBefore(nodes[index]); replace.setEndAfter(nodes[current]);
+        replace.deleteContents(); replace.insertNode(template.content);
+        const caret = document.createRange(); caret.setStart(next, 0); caret.collapse(true);
+        selection.removeAllRanges(); selection.addRange(caret);
+        onChange(editorMarkdown(root)); return;
+      }
+    }
     if (!/^(#{1,6} |---+$|[-*] )|\*\*.+\*\*/.test(text)) return;
     event.preventDefault();
     const template = document.createElement("template");
@@ -266,6 +311,16 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
         fragment.appendChild(node);
       }
       marker.replaceWith(fragment);
+      separateEditorImages(element);
+      const last = inserted.at(-1);
+      const image = Array.from(element.querySelectorAll("img")).findLast(node => node.getAttribute("src") === last?.url);
+      if (image) {
+        const line = image.closest("p") ?? image;
+        let next: Node | null = line.nextSibling;
+        if (!next) { next = document.createElement("p"); next.appendChild(document.createElement("br")); line.parentNode!.appendChild(next); }
+        const caret = document.createRange(); caret.setStart(next, 0); caret.collapse(true);
+        selection?.removeAllRanges(); selection?.addRange(caret);
+      }
       onChange(editorMarkdown(element));
     } finally {
       marker.remove();
