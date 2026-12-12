@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
+import { moveReviewFocus } from "@/lib/review-keyboard";
 import { reviewName } from "@/lib/review-name";
 
 type Props = {
@@ -25,7 +26,7 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const pending = useRef(false);
-  const cancel = useRef<HTMLButtonElement>(null);
+  const openAction = useRef<HTMLButtonElement>(null);
   function changeOpen(value: boolean) {
     setOpen(value); onMenuOpenChange(value);
   }
@@ -43,22 +44,28 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
   return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { changeOpen(value); setEditing(false); setError(""); } }}>
     <Popover.Anchor asChild>
       <div className={`review-entry ${active ? "current" : ""}`}>
-        <button type="button" className="review-entry-link" aria-label={`${name || label}へ移動`} aria-current={active ? "location" : undefined} onClick={onOpen}>
+        <button type="button" className="review-entry-link" aria-label={`${name || label}の操作を開く`} aria-haspopup="dialog" aria-expanded={open} aria-current={active ? "location" : undefined} onClick={() => { setEditing(false); setError(""); changeOpen(true); }}>
           <span className="review-entry-number">{name || number}</span>
           <span className="review-entry-page">{page}p</span>
         </button>
-        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={16}/></button></Popover.Trigger>
+        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="開く・名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={16}/></button></Popover.Trigger>
       </div>
     </Popover.Anchor>
     <Popover.Portal>
-      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); cancel.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
+      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); openAction.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
         {editing ? <form onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} onSubmit={event => { event.preventDefault(); void perform(true); }}>
           <label>名称（3文字まで）<input autoFocus aria-label="名称（3文字まで）" value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /></label>
           <div className="review-delete-actions"><button type="button" disabled={busy} onClick={() => setEditing(false)}>戻る</button><button type="submit" disabled={busy}>{busy ? "保存中…" : "保存"}</button></div>
-        </form> : <div className="review-entry-menu">
+        </form> : <div className="review-entry-menu" onKeyDown={event => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault(); event.stopPropagation();
+            moveReviewFocus(event.currentTarget, "button", event.target, event.key === "ArrowDown" ? 1 : -1);
+          }
+        }}>
+          <button ref={openAction} type="button" disabled={busy} onClick={() => { changeOpen(false); onOpen(); }}>開く</button>
           <button type="button" disabled={busy} onClick={() => { setDraft(name || String(number)); setEditing(true); setError(""); }}>名称の変更</button>
           <button type="button" className="review-delete-confirm" disabled={busy || disabled} onClick={() => void perform(false)}>{busy ? "削除中…" : "削除"}</button>
-          <button ref={cancel} type="button" disabled={busy} onClick={() => changeOpen(false)}>閉じる</button>
+          <button type="button" disabled={busy} onClick={() => changeOpen(false)}>閉じる</button>
         </div>}
         {error && <p role="alert" className="review-delete-error">{error}</p>}
         <Popover.Arrow className="review-delete-arrow"/>

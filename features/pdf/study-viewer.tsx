@@ -5,6 +5,7 @@ import { Bookmark, ChevronLeft, ChevronRight, FilePlus2, FileText, LoaderCircle,
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { moveReviewFocus } from "@/lib/review-keyboard";
 import { ReviewEntry } from "./review-entry";
 import PdfViewer, { type PdfViewerHandle } from "./pdf-viewer";
 import { clampPage, type PagePosition } from "@/lib/pdf-position";
@@ -40,17 +41,33 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [status, setStatus] = useState("PDFを読み込んで学習を始めましょう");
   const [uploadError, setUploadError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null), viewerRef = useRef<PdfViewerHandle>(null);
+  const keyboardReview = useRef(false);
+  const reviewPanelRef = useRef<HTMLElement>(null);
   const reviewHovered = useRef(false);
   const reviewMenuOpen = useRef(false);
   function handleReviewMenu(open: boolean) {
     reviewMenuOpen.current = open;
-    if (!open && !reviewHovered.current) setSidebarOpen(false);
+    if (!open && !reviewHovered.current && !keyboardReview.current) setSidebarOpen(false);
   }
   const resultListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!sidebarOpen) return;
     resultListRef.current?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selectedBookmark, selectedMark, filter, sidebarOpen]);
+  useEffect(() => {
+    function startKeyboardReview(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], .review-delete-popover')) return;
+      event.preventDefault();
+      keyboardReview.current = true;
+      setFilter("bookmarks");
+      setSidebarOpen(true);
+      requestAnimationFrame(() => reviewPanelRef.current?.querySelector<HTMLButtonElement>('.grade-filters button[aria-pressed="true"]')?.focus());
+    }
+    document.addEventListener("keydown", startKeyboardReview);
+    return () => document.removeEventListener("keydown", startKeyboardReview);
+  }, []);
   const activeIdRef = useRef(activeId);
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
   const [stateDocumentId, setStateDocumentId] = useState(activeId);
@@ -341,13 +358,31 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <button type="button" aria-label="拡大" disabled={zoom >= 200} onClick={() => setZoom(value => Math.min(200,value+10))}><Plus/></button>
         </div>
       </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual" aria-hidden="true"><FileText size={44}/></div><h1>教材を開いて、学習をはじめよう</h1><p>PDFをドラッグするか、ボタンから追加。</p><Button className="blue-primary" size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>PDFを追加</Button></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
-      <aside id="review-panel" className="review-panel" aria-label="復習リスト"
+      <aside ref={reviewPanelRef} onPointerDown={() => { keyboardReview.current = false; }}
+        onKeyDown={event => {
+          const target = event.target as HTMLElement;
+          if (!event.currentTarget.contains(target) || event.nativeEvent.isComposing) return;
+          const filterButton = target.closest<HTMLButtonElement>(".grade-filters button");
+          const entry = target.closest<HTMLButtonElement>(".review-entry-link");
+          if ((filterButton || entry) && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+            event.preventDefault();
+            keyboardReview.current = true;
+            moveReviewFocus(event.currentTarget, filterButton ? ".grade-filters button" : ".review-entry-link", target, event.key === "ArrowRight" ? 1 : -1);
+          }
+          if (filterButton && event.key === "Enter") {
+            event.preventDefault();
+            keyboardReview.current = true;
+            filterButton.click();
+            setSidebarOpen(true);
+            requestAnimationFrame(() => resultListRef.current?.querySelector<HTMLButtonElement>(".review-entry-link")?.focus());
+          }
+        }} id="review-panel" className="review-panel" aria-label="復習リスト"
         onPointerEnter={event => {
           if (event.pointerType === "mouse") { reviewHovered.current = true; setSidebarOpen(true); }
         }} onPointerLeave={event => {
           if (event.pointerType === "mouse") {
             reviewHovered.current = false;
-            if (!reviewMenuOpen.current) setSidebarOpen(false);
+            if (!reviewMenuOpen.current && !keyboardReview.current) setSidebarOpen(false);
           }
         }}>
         <div className="review-inner">
