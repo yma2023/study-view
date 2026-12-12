@@ -43,7 +43,7 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
           <span className="review-entry-number">{name || number}</span>
           <span className="review-entry-page">{page}p</span>
         </button>
-        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={22}/></button></Popover.Trigger>
+        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={16}/></button></Popover.Trigger>
       </div>
     </Popover.Anchor>
     <Popover.Portal>

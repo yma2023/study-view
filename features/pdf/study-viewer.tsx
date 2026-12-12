@@ -181,6 +181,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   async function removeDocument(){if(!activeDoc||!window.confirm(`「${activeDoc.name}」とすべてのX・しおりを削除しますか？`))return;const response=await fetch(`/api/documents/${activeDoc.id}`,{method:"DELETE"});if(response.ok){setActiveId(null);await refreshDocuments();setStatus("PDFを削除しました")}}
   function chooseFilter(next: typeof filter) {
     setFilter(next);
+    setSidebarOpen(true);
     setStatus(next === "bookmarks" ? "PDF上をクリックすると、章のしおりを置けます" : "PDF上をクリックするとXを置けます");
   }
   async function startBookmark(position: PagePosition) {
@@ -333,9 +334,14 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
           <button type="button" aria-label="拡大" disabled={zoom >= 200} onClick={() => setZoom(value => Math.min(200,value+10))}><Plus/></button>
         </div>
       </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual" aria-hidden="true"><FileText size={44}/></div><h1>教材を開いて、学習をはじめよう</h1><p>PDFをドラッグするか、ボタンから追加。</p><Button className="blue-primary" size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>PDFを追加</Button></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
-      <aside id="review-panel" className="review-panel" aria-label="復習リスト">
+      <aside id="review-panel" className="review-panel" aria-label="復習リスト"
+        onPointerEnter={event => {
+          if (event.pointerType === "mouse") setSidebarOpen(true);
+        }}>
         <div className="review-inner">
-          <div className="review-filter-bar">
+          <div className="review-filter-bar" onClick={event => {
+            if (!(event.target as HTMLElement).closest("button")) setSidebarOpen(true);
+          }}>
           <div className="grade-filters" role="group" aria-label="間違えた回数で絞り込み">
             <button className={`bookmark-filter ${filter === "bookmarks" ? "active" : ""}`}
               aria-pressed={filter === "bookmarks"} aria-label="章のしおり" title="章のしおり"

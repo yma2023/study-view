@@ -151,9 +151,9 @@ container-type:inline-size;container-name:pdf-panel;
 @media(prefers-reduced-motion:reduce){.pdf-workspace .workspace,.pdf-workspace .grade-filters button,.pdf-workspace .review-list-toggle,.pdf-workspace .review-nav button,.pdf-workspace .review-entry{transition:none}.pdf-workspace .grade-filters button:active,.pdf-workspace .review-list-toggle:active,.pdf-workspace .review-nav button:active,.pdf-workspace .review-entry:has(.review-entry-link:active),.review-delete-actions button:active{transform:none}}
 /* Compact cards with separate navigation and menu targets. */
 .pdf-workspace .review-entry{flex-basis:96px;height:60px}
-.pdf-workspace .review-entry-link{width:calc(100% - 32px);padding:3px 0;gap:1px}
+.pdf-workspace .review-entry-link{width:calc(100% - 30px);padding:3px 0;gap:1px}
 .pdf-workspace .review-entry-number{font-size:16px;line-height:22px}
-.pdf-workspace .review-entry-close{top:0;right:0;width:32px;height:32px;color:#476a98}
+.pdf-workspace .review-entry-close{top:5px;right:4px;width:22px;height:22px;border:1px solid #dce6f3;border-radius:6px;background:#f5f8fd;color:#7489a6}
 .pdf-workspace .review-entry-close:hover{background:#dbe9fc;color:#24579b}
 .review-entry-menu{display:flex;flex-direction:column;gap:6px}
 .review-entry-menu button{min-height:44px;padding:8px 12px;text-align:left;border:1px solid #cad7e9;border-radius:7px;background:#f1f6ff}
@@ -161,7 +161,7 @@ container-type:inline-size;container-name:pdf-panel;
 .review-delete-popover input{width:100%;min-height:44px;margin-top:6px;padding:8px;border:1px solid #cad7e9;border-radius:6px;font-size:16px;background:white}
 
 @media(pointer:coarse){
-.pdf-workspace .review-entry{flex-basis:104px;height:64px}
-.pdf-workspace .review-entry-link{width:calc(100% - 44px)}
-.pdf-workspace .review-entry-close{width:44px;height:44px}
+.pdf-workspace .review-entry{flex-basis:136px;height:64px}
+.pdf-workspace .review-entry-link{width:calc(100% - 52px)}
+.pdf-workspace .review-entry-close{top:9px;right:4px;width:44px;height:44px}
 }
