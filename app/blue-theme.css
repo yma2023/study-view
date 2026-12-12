@@ -48,7 +48,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-page .page-step:disabled{opacity:.35;box-shadow:none}
 .study-page .pdf-workspace .document-picker{height:32px;margin:0 4px;padding:0 6px;border:1px solid #d4e0f1;border-radius:6px;background:#ffffffa6;color:#3e608c;font-size:13px}
 .study-page .pdf-workspace .page-control input{border-color:#bdcfe9;background:#f7faff;box-shadow:inset 0 1px 3px #315b9014;color:#2d5ba0}
-.study-page .pdf-workspace .pdf-zoom-overlay{border-color:#c4d5eccc;background:#f9fcfff2;box-shadow:inset 0 1px 0 #fff,0 3px 0 #c9d9eb80,0 5px 12px #315b9014;opacity:.93}
+.study-page .pdf-workspace .pdf-zoom-overlay{border-color:#c4d5ec55;background:#f9fcff55;box-shadow:0 2px 6px #315b9008;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:.62}
+.study-page .pdf-workspace .pdf-zoom-overlay:hover,.study-page .pdf-workspace .pdf-zoom-overlay:focus-within{background:#f9fcffbb;opacity:1}
 .study-page .pdf-workspace .pdf-zoom-overlay button{color:#315f9d}
 .study-page .pdf-workspace .pdf-zoom-overlay .zoom-reset{font-weight:600}
 .study-page .pdf-workspace .paper-stage{box-shadow:0 2px 5px #2a456119,0 7px 20px #2a456111}
@@ -177,3 +178,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .home-review-edit button+button{border-top:1px solid #e1e8f1}
 .home-review-edit summary:focus-visible{outline:2px solid #3973cf;outline-offset:-3px}
 .calendar-home .home-note-delete{background:#fff5f5;color:#a13a43;border:1px solid #edcdd1}
+
+/* One control height for both reading headers, with a boxed note title. */
+.study-page{--study-header-control:36px}
+.study-page .study-editor-heading .study-note-title{box-sizing:border-box;height:var(--study-header-control);line-height:normal;margin:0 4px;padding:0 8px;border:1px solid #d4e0f1;border-radius:6px;background:#ffffffa6;color:#3e608c;font-size:13px;font-weight:500;letter-spacing:normal;box-shadow:none}
+.study-page .study-editor-heading .study-note-title:focus{border-color:#80a8e6;box-shadow:0 0 0 2px #80a8e626}
+.study-page .pdf-workspace .document-picker{height:var(--study-header-control)}
+.study-page .study-editor-heading > button,.study-page .study-editor-heading .study-editor-tabs button,.study-page .study-editor-heading .timer-toggle,.study-page .study-home-button,.study-page .study-menu-trigger,.study-page .pdf-workspace .viewer-toolbar button{box-sizing:border-box;height:var(--study-header-control);min-height:var(--study-header-control);border-radius:6px}
+.study-page .study-editor-heading .study-note-save{min-width:var(--study-header-control)}
+.study-page .study-editor-heading .study-toc-toggle,.study-page .study-home-button,.study-page .study-menu-trigger,.study-page .pdf-workspace .page-step{width:var(--study-header-control);min-width:var(--study-header-control)}
+.study-page .study-editor-heading .compact-timer{height:var(--study-header-control);min-height:var(--study-header-control);padding-block:0;border:0;background:transparent;box-shadow:none}
+.study-page .study-editor-heading .study-editor-tabs{height:var(--study-header-control);padding:0;border:0;box-shadow:none}
+.study-page .study-editor-heading > button svg,.study-page .study-editor-heading .study-menu-trigger svg{width:17px;height:17px}
+.study-page .pdf-workspace .page-control input{height:var(--study-header-control)}
+@media(pointer:coarse){
+.study-page{--study-header-control:44px}
+.study-page .study-editor-heading .study-note-title,.study-page .pdf-workspace .document-picker{font-size:16px}
+}
