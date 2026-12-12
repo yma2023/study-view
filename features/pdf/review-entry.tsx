@@ -12,12 +12,13 @@ type Props = {
   label: string;
   active: boolean;
   disabled?: boolean;
+  onMenuOpenChange: (open: boolean) => void;
   onOpen: () => void;
   onDelete: () => Promise<boolean>;
   onRename: (name: string) => Promise<boolean>;
 };
 
-export function ReviewEntry({ page, number, name, label, active, disabled = false, onOpen, onDelete, onRename }: Props) {
+export function ReviewEntry({ page, number, name, label, active, disabled = false, onMenuOpenChange, onOpen, onDelete, onRename }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,18 +26,21 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
   const [draft, setDraft] = useState("");
   const pending = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
+  function changeOpen(value: boolean) {
+    setOpen(value); onMenuOpenChange(value);
+  }
   async function perform(rename: boolean) {
     if (pending.current || disabled) return;
     const value = reviewName(draft);
     if (rename && !value) { setError("名称は1〜3文字で入力してください"); return; }
     pending.current = true; setBusy(true); setError("");
     try {
-      if (await (rename ? onRename(value!) : onDelete())) setOpen(false);
+      if (await (rename ? onRename(value!) : onDelete())) changeOpen(false);
       else setError("保存できませんでした。再試行してください。");
     } catch { setError("保存できませんでした。再試行してください。"); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { setOpen(value); setEditing(false); setError(""); } }}>
+  return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { changeOpen(value); setEditing(false); setError(""); } }}>
     <Popover.Anchor asChild>
       <div className={`review-entry ${active ? "current" : ""}`}>
         <button type="button" className="review-entry-link" aria-label={`${name || label}へ移動`} aria-current={active ? "location" : undefined} onClick={onOpen}>
@@ -54,7 +58,7 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
         </form> : <div className="review-entry-menu">
           <button type="button" disabled={busy} onClick={() => { setDraft(name || String(number)); setEditing(true); setError(""); }}>名称の変更</button>
           <button type="button" className="review-delete-confirm" disabled={busy || disabled} onClick={() => void perform(false)}>{busy ? "削除中…" : "削除"}</button>
-          <button ref={cancel} type="button" disabled={busy} onClick={() => setOpen(false)}>閉じる</button>
+          <button ref={cancel} type="button" disabled={busy} onClick={() => changeOpen(false)}>閉じる</button>
         </div>}
         {error && <p role="alert" className="review-delete-error">{error}</p>}
         <Popover.Arrow className="review-delete-arrow"/>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FilePlus2, FileText, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, FilePlus2, FileText, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -40,6 +40,12 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [status, setStatus] = useState("PDFを読み込んで学習を始めましょう");
   const [uploadError, setUploadError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null), viewerRef = useRef<PdfViewerHandle>(null);
+  const reviewHovered = useRef(false);
+  const reviewMenuOpen = useRef(false);
+  function handleReviewMenu(open: boolean) {
+    reviewMenuOpen.current = open;
+    if (!open && !reviewHovered.current) setSidebarOpen(false);
+  }
   const resultListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -50,6 +56,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const [stateDocumentId, setStateDocumentId] = useState(activeId);
   if (stateDocumentId !== activeId) {
     setStateDocumentId(activeId);
+    reviewMenuOpen.current = false;
     setDeletingMarks([]); setMarks([]); setPageCount(0); setSelectedMark(null); setSpread(false);
     const saved = activeId ? readReadingState(activeId) : initialReadingState();
     setResumePosition(saved.position); setZoom(saved.zoom); setDisplayMode(saved.displayMode);
@@ -181,7 +188,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   async function removeDocument(){if(!activeDoc||!window.confirm(`「${activeDoc.name}」とすべてのX・しおりを削除しますか？`))return;const response=await fetch(`/api/documents/${activeDoc.id}`,{method:"DELETE"});if(response.ok){setActiveId(null);await refreshDocuments();setStatus("PDFを削除しました")}}
   function chooseFilter(next: typeof filter) {
     setFilter(next);
-    setSidebarOpen(true);
+    setSidebarOpen(next === filter ? !sidebarOpen : true);
     setStatus(next === "bookmarks" ? "PDF上をクリックすると、章のしおりを置けます" : "PDF上をクリックするとXを置けます");
   }
   async function startBookmark(position: PagePosition) {
@@ -336,12 +343,16 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       </div>:<div className="empty-state" onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const file=e.dataTransfer.files[0];if(file)upload(file)}}><div className="empty-visual" aria-hidden="true"><FileText size={44}/></div><h1>教材を開いて、学習をはじめよう</h1><p>PDFをドラッグするか、ボタンから追加。</p><Button className="blue-primary" size="lg" onClick={()=>fileRef.current?.click()}><FilePlus2/>PDFを追加</Button></div>}<div className="statusbar" data-error={/失敗|できません|保存でき|ありません。削除/.test(status)} aria-live="polite"><span>{status}</span></div></section>
       <aside id="review-panel" className="review-panel" aria-label="復習リスト"
         onPointerEnter={event => {
-          if (event.pointerType === "mouse") setSidebarOpen(true);
+          if (event.pointerType === "mouse") { reviewHovered.current = true; setSidebarOpen(true); }
+        }} onPointerLeave={event => {
+          if (event.pointerType === "mouse") {
+            reviewHovered.current = false;
+            if (!reviewMenuOpen.current) setSidebarOpen(false);
+          }
         }}>
         <div className="review-inner">
-          <div className="review-filter-bar" onClick={event => {
-            if (!(event.target as HTMLElement).closest("button")) setSidebarOpen(true);
-          }}>
+          <div className="review-filter-bar">
+          <button type="button" className="review-bar-toggle" onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"} aria-expanded={sidebarOpen} aria-controls="review-page-list"/>
           <div className="grade-filters" role="group" aria-label="間違えた回数で絞り込み">
             <button className={`bookmark-filter ${filter === "bookmarks" ? "active" : ""}`}
               aria-pressed={filter === "bookmarks"} aria-label="章のしおり" title="章のしおり"
@@ -352,17 +363,16 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
               aria-pressed={filter === count} aria-label={`間違い${count}回で絞り込み`}
               onClick={() => chooseFilter(count)}><span>{xLabel(count)}</span></button>)}
           </div>
-          <button type="button" className="review-list-toggle" onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"} aria-expanded={sidebarOpen} aria-controls="review-page-list" title={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"}>{sidebarOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</button>
           </div>
           <div id="review-page-list" className="review-results" hidden={!sidebarOpen}>
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
-              {sortedBookmarks.map((item, index) => <ReviewEntry key={item.id} page={item.page} number={index + 1} name={item.name}
+              {sortedBookmarks.map((item, index) => <ReviewEntry onMenuOpenChange={handleReviewMenu} key={item.id} page={item.page} number={index + 1} name={item.name}
                 label={`しおり${index + 1}（${item.page}p）`} active={selectedBookmark === item.id} disabled={savingBookmark}
                 onRename={name => renameEntry("bookmarks", item.id, name)} onOpen={() => goToBookmark(item)} onDelete={() => removeBookmark(item)}/>)}
               {!sortedBookmarks.length && <div className="no-results">PDF上をクリックして<br/>章のしおりを追加</div>}
-            </> : <>{filteredMarks.map((mark, index) => <ReviewEntry key={mark.id} page={mark.page} number={index + 1} name={mark.name}
+            </> : <>{filteredMarks.map((mark, index) => <ReviewEntry onMenuOpenChange={handleReviewMenu} key={mark.id} page={mark.page} number={index + 1} name={mark.name}
               label={`${mark.page}pのX印（${mark.count}回）`} active={selectedMark === mark.id} disabled={deletingMarks.includes(mark.id)}
               onRename={name => renameEntry("marks", mark.id, name)} onOpen={() => goToMark(mark)} onDelete={() => removeMark(mark.id)}/>)}
             {!filteredMarks.length && <div className="no-results">{!activeDoc ? "PDFを開いてください" : "X印はありません"}</div>}</>}
