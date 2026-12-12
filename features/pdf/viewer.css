@@ -183,3 +183,39 @@ container-type:inline-size;container-name:pdf-panel;
 .pdf-workspace .review-entry-close{top:1px}
 .pdf-workspace .review-nav button{height:44px;min-height:44px}
 }
+
+/* Match the notebook surround and balance the compact review controls. */
+.pdf-workspace,.pdf-workspace .viewer-section,.pdf-workspace .pdf-canvas-area,.pdf-workspace .pdf-scroll{background:#e5e7eb}
+.pdf-workspace .workspace{grid-template-rows:minmax(0,1fr) 44px}
+.pdf-workspace .workspace.review-open{grid-template-rows:minmax(0,1fr) 104px}
+.pdf-workspace .review-filter-bar{height:44px;padding:4px 8px 6px;gap:8px}
+.pdf-workspace .grade-filters{gap:5px;padding:0 0 2px}
+.pdf-workspace .grade-filters button{height:30px;min-width:36px;padding:0 9px;border-radius:7px;font-size:12px;font-weight:600}
+.pdf-workspace .grade-filters button span{font-size:12px;letter-spacing:.02em}
+.pdf-workspace .grade-filters .bookmark-filter svg{width:16px;height:16px}
+.pdf-workspace .review-pin{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;margin-bottom:2px;border:1px solid #c7d5e9;border-radius:7px;background:linear-gradient(180deg,#fff,#f2f6fd);color:#647fa4;box-shadow:inset 0 1px 0 #fff,0 2px 0 #c6d3e7;cursor:pointer}
+.pdf-workspace .review-pin[aria-pressed="true"]{background:linear-gradient(180deg,#4e85ec,#2c64cb);border-color:#2154ad;color:#fff;box-shadow:inset 0 1px 0 #ffffff44,0 2px 0 #204d9f}
+.pdf-workspace .review-pin:focus-visible{outline:2px solid #2f6dd4;outline-offset:2px}
+.pdf-workspace .review-results{grid-template-columns:minmax(0,1fr) 82px;gap:6px;padding:6px 8px 4px}
+.pdf-workspace .result-list{gap:6px;padding:1px 2px 6px;scrollbar-width:thin;align-items:flex-start}
+.pdf-workspace .review-entry{flex:0 0 auto;min-width:112px;height:34px;border-radius:8px}
+.pdf-workspace .review-entry-link{width:auto;min-width:82px;padding:0 8px;margin-right:28px;gap:7px;justify-content:center}
+.pdf-workspace .review-entry-number{font-size:14px;font-weight:650;line-height:20px}
+.pdf-workspace .review-entry-page{font-size:12px;line-height:18px;color:#637fa3}
+.pdf-workspace .review-entry-close{top:5px;right:4px;width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:#8ba0bc}
+.pdf-workspace .review-entry-close svg{width:14px;height:14px}
+.pdf-workspace .review-nav{gap:6px;padding:1px 0 6px 6px;align-items:flex-start}
+.pdf-workspace .review-nav button{width:34px;height:34px;min-height:34px;border-radius:8px;box-shadow:inset 0 1px 0 #ffffff4d,0 3px 0 #204d9f,0 4px 8px #2757a31a}
+.pdf-workspace .review-nav button svg{width:20px;height:20px;stroke-width:2.2}
+@media(pointer:coarse){
+.pdf-workspace .workspace{grid-template-rows:minmax(0,1fr) 56px}
+.pdf-workspace .workspace.review-open{grid-template-rows:minmax(0,1fr) 128px}
+.pdf-workspace .review-filter-bar{height:56px}
+.pdf-workspace .grade-filters button{height:44px;min-width:44px}
+.pdf-workspace .review-pin{width:44px;height:44px}
+.pdf-workspace .review-entry{min-width:144px;height:48px}
+.pdf-workspace .review-entry-link{min-width:92px;margin-right:50px;padding:0 10px}
+.pdf-workspace .review-entry-close{top:1px;width:44px;height:44px}
+.pdf-workspace .review-results{grid-template-columns:minmax(0,1fr) 102px}
+.pdf-workspace .review-nav button{width:44px;height:44px;min-height:44px}
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bookmark, ChevronLeft, ChevronRight, FilePlus2, FileText, LoaderCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, FilePlus2, FileText, LoaderCircle, Minus, Pin, PinOff, Plus, Trash2 } from "lucide-react";
 import type { StudyMenuOptions } from "@/features/study/study-navigation";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -35,6 +35,17 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   const bookmarkSaving = useRef(false);
   const [savingBookmark, setSavingBookmark] = useState(false), [bookmarkError, setBookmarkError] = useState("");
   const [uploading, setUploading] = useState(false), [uploadProgress, setUploadProgress] = useState(0), [sidebarOpen, setSidebarOpen] = useState(false);
+  const [reviewPinned, setReviewPinned] = useState(false);
+  const reviewExpanded = sidebarOpen || reviewPinned;
+  useEffect(() => {
+    try { setReviewPinned(localStorage.getItem("study-view:review-pinned") === "true"); } catch {}
+  }, []);
+  function toggleReviewPin() {
+    const next = !reviewPinned;
+    setReviewPinned(next);
+    setSidebarOpen(next || reviewHovered.current);
+    try { localStorage.setItem("study-view:review-pinned", String(next)); } catch {}
+  }
   const [spread, setSpread] = useState(false);
   const [resumePosition, setResumePosition] = useState(() => initialReadingState().position);
   const [displayMode, setDisplayMode] = useState<PdfDisplayMode>("auto");
@@ -51,9 +62,9 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
   }
   const resultListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!sidebarOpen) return;
+    if (!reviewExpanded) return;
     resultListRef.current?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selectedBookmark, selectedMark, filter, sidebarOpen]);
+  }, [selectedBookmark, selectedMark, filter, reviewExpanded]);
   useEffect(() => {
     function startKeyboardReview(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
@@ -297,7 +308,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       event.currentTarget.value = "";
       if (file) void upload(file);
     }}/>
-    <div className={`workspace ${sidebarOpen ? "review-open" : ""}`}>
+    <div className={`workspace ${reviewExpanded ? "review-open" : ""}`}>
       <section className="viewer-section">
         <div className="viewer-toolbar">
           {renderMenu({
@@ -387,7 +398,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
         }}>
         <div className="review-inner">
           <div className="review-filter-bar">
-          <button type="button" className="review-bar-toggle" onClick={() => setSidebarOpen(value => !value)} aria-label={sidebarOpen ? "ページ一覧を閉じる" : "ページ一覧を開く"} aria-expanded={sidebarOpen} aria-controls="review-page-list"/>
+          <button type="button" className="review-bar-toggle" disabled={reviewPinned} onClick={() => setSidebarOpen(value => !value)} aria-label={reviewPinned ? "ページ一覧は固定中（ピンで解除）" : reviewExpanded ? "ページ一覧を閉じる" : "ページ一覧を開く"} aria-expanded={reviewExpanded} aria-controls="review-page-list"/>
           <div className="grade-filters" role="group" aria-label="間違えた回数で絞り込み">
             <button className={`bookmark-filter ${filter === "bookmarks" ? "active" : ""}`}
               aria-pressed={filter === "bookmarks"} aria-label="章のしおり" title="章のしおり"
@@ -398,8 +409,11 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
               aria-pressed={filter === count} aria-label={`間違い${count}回で絞り込み`}
               onClick={() => chooseFilter(count)}><span>{xLabel(count)}</span></button>)}
           </div>
+          <button type="button" className="review-pin" aria-label={reviewPinned ? "一覧の固定を解除" : "一覧を開いたまま固定"} title={reviewPinned ? "固定を解除" : "開いたまま固定"} aria-pressed={reviewPinned} onClick={toggleReviewPin}>
+            {reviewPinned ? <PinOff size={16}/> : <Pin size={16}/>}
+          </button>
           </div>
-          <div id="review-page-list" className="review-results" hidden={!sidebarOpen}>
+          <div id="review-page-list" className="review-results" hidden={!reviewExpanded}>
           <div ref={resultListRef} className="result-list">
             {filter === "bookmarks" ? <>
               {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
