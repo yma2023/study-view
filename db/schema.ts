@@ -44,3 +44,9 @@ export const pomodoroSessions = sqliteTable("pomodoro_sessions", {
   minutes: integer("minutes").notNull(),
   completedAt: text("completed_at").notNull(),
 });
+
+export const studyCards = sqliteTable("study_cards", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+});

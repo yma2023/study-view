@@ -1,19 +1,20 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { dailyNotes, reviewHistory, studyTimes } from "@/db/schema";
+import { dailyNotes, reviewHistory, studyTimes, studyCards } from "@/db/schema";
 import { normalizeNote } from "@/lib/notes";
 import { addDays, planReviews, validDate } from "@/lib/study-plan";
 
 export async function GET() {
   try {
     const db = getDb();
-    const [notes, events, times] = await Promise.all([db.select().from(dailyNotes), db.select().from(reviewHistory), db.select().from(studyTimes)]);
-    return Response.json({ notes: notes.map(normalizeNote).filter(n => n.title || n.content || n.images.length || n.documentId), events, times }, { headers: { "Cache-Control": "no-store" } });
+    const [notes, events, times, cards] = await Promise.all([db.select().from(dailyNotes), db.select().from(reviewHistory), db.select().from(studyTimes), db.select().from(studyCards)]);
+    return Response.json({ notes: notes.map(normalizeNote).filter(n => n.title || n.content || n.images.length || n.documentId), events, times, cards }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "学習記録を読み込めませんでした" }, { status: 500 }); }
 }
 const date = z.string().refine(validDate);
 const input = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("card"), id: z.string().min(1).max(100), title: z.string().trim().min(1).max(100), content: z.string().max(5000) }),
   z.object({ kind: z.literal("note-delete"), date, updatedAt: z.string().min(1) }),
   z.object({ kind: z.literal("review-update"), id: z.string().min(1), status: z.enum(["done", "missed", "pending"]) }),
   z.object({ kind: z.literal("time"), date, minutes: z.number().int().min(0).max(1440), baseMinutes: z.number().int().min(0).max(1440) }),
@@ -24,7 +25,9 @@ export async function POST(request: Request) {
     const parsed = input.safeParse(await request.json());
     if (!parsed.success) return Response.json({ error: "入力内容を確認してください" }, { status: 400 });
     const body = parsed.data, db = getDb();
-    if (body.kind === "note-delete") {
+    if (body.kind === "card") {
+      await db.insert(studyCards).values({ id: body.id, title: body.title, content: body.content }).onConflictDoUpdate({ target: studyCards.id, set: { title: body.title, content: body.content } });
+    } else if (body.kind === "note-delete") {
       const deleted = await db.delete(dailyNotes).where(and(eq(dailyNotes.date, body.date), eq(dailyNotes.updatedAt, body.updatedAt))).returning();
       if (!deleted.length) return Response.json({ error: "ノートが更新されています。再読み込みして確認してください" }, { status: 409 });
     } else if (body.kind === "review-update") {

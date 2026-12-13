@@ -29,11 +29,18 @@ test("study API persists time, rejects stale edits, and records reviews once in 
       ['"drizzle-orm"', JSON.stringify(import.meta.resolve("drizzle-orm"))],
       ['"zod"', JSON.stringify(import.meta.resolve("zod"))],
       ['import { getDb } from "@/db";', 'const { getDb } = globalThis.__studyTest;'],
-      ['import { dailyNotes, reviewHistory, studyTimes } from "@/db/schema";', 'const { dailyNotes, reviewHistory, studyTimes } = globalThis.__studyTest;'],
+      ['import { dailyNotes, reviewHistory, studyTimes, studyCards } from "@/db/schema";', 'const { dailyNotes, reviewHistory, studyTimes, studyCards } = globalThis.__studyTest;'],
       ['import { normalizeNote } from "@/lib/notes";', 'const { normalizeNote } = globalThis.__studyTest;'],
       ['import { addDays, planReviews, validDate } from "@/lib/study-plan";', 'const { addDays, planReviews, validDate } = globalThis.__studyTest;'],
     ]);
     const post = body => api.POST(new Request("https://test/api/study", { method: "POST", body: JSON.stringify(body) }));
+    const card = { kind: "card", id: "habit", title: "習慣", content: "教材を開く" };
+    assert.equal((await post(card)).status, 200);
+    assert.equal((await post({ ...card, content: "朝に5分" })).status, 200);
+    assert.equal((await post({ ...card, title: " " })).status, 400);
+    assert.equal((await post({ ...card, content: "a".repeat(5001) })).status, 400);
+    assert.deepEqual((await (await api.GET()).json()).cards, [{ id: "habit", title: "習慣", content: "朝に5分" }]);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM study_times").get().count, 0);
     const time = { kind: "time", date: "2026-12-05", baseMinutes: 0, minutes: 60 };
     assert.equal((await post(time)).status, 200);
     assert.equal((await post({ ...time, minutes: 5 })).status, 409);
