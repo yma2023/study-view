@@ -253,10 +253,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-deck .deck-arrow {
   top:50%;
   transform:translateY(-50%);
-  background:linear-gradient(#3975d8,#2157b1);
-  box-shadow:0 3px 9px #153d8040,inset 0 1px #ffffff66;
-  color:white;
+  background:transparent;
+  color:#525963;
 }
+.study-deck .deck-arrow svg { width:32px; height:32px; stroke-width:2.25 }
+.study-deck .deck-arrow:hover { background:transparent; color:#262b32 }
 .study-deck .deck-add { top:2px; right:0; background:radial-gradient(circle,white 49%,transparent 52%) }
 .study-deck button:hover { background:#e2edff; color:#123d85 }
 @container (max-width:620px) {
