@@ -195,3 +195,71 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .study-page{--study-header-control:44px}
 .study-page .study-editor-heading .study-note-title,.study-page .pdf-workspace .document-picker{font-size:16px}
 }
+
+.calendar-home .home-calendar-layout > *,
+.calendar-home .calendar-sidebar > * { min-width:0 }
+.study-deck {
+  container-type:inline-size;
+  position:relative;
+  min-width:0;
+  align-self:center;
+  isolation:isolate;
+  border-radius:14px;
+  background:linear-gradient(110deg,#dae8fd,#eff6ff 50%,#dae8fd);
+}
+.deck-slide {
+  flex:0 0 calc(100% / 2.36);
+  min-width:0;
+  padding:4px;
+  opacity:.32;
+  transition:opacity .22s;
+}
+.deck-slide.current { opacity:1 }
+.deck-slide article {
+  height:142px;
+  padding:0 12px 10px;
+  border:1px solid #cfdef4;
+  border-radius:13px;
+  background:linear-gradient(155deg,#f6faff,white 65%);
+  box-shadow:0 2px 5px #18376614;
+}
+.deck-slide header { display:flex; align-items:center; gap:7px; margin-right:-9px }
+.deck-slide small {
+  border-radius:7px;
+  background:#e1edff;
+  color:#2259b2;
+  padding:3px 6px;
+  font:bold 12px monospace;
+}
+.deck-slide h2 { font-size:14px; font-weight:750; flex:1 }
+.deck-slide p {
+  overflow:auto;
+  height:86px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  color:#324967;
+  font-size:13px;
+  line-height:21px;
+}
+.study-deck button {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  color:#3464a7;
+}
+.study-deck .deck-arrow,.study-deck .deck-add { position:absolute; z-index:1 }
+.study-deck .deck-arrow {
+  top:50%;
+  transform:translateY(-50%);
+  background:linear-gradient(#3975d8,#2157b1);
+  box-shadow:0 3px 9px #153d8040,inset 0 1px #ffffff66;
+  color:white;
+}
+.study-deck .deck-add { top:2px; right:0; background:radial-gradient(circle,white 49%,transparent 52%) }
+.study-deck button:hover { background:#e2edff; color:#123d85 }
+@container (max-width:620px) {
+  .deck-slide { flex-basis:calc(100% / 1.36) }
+}
+@media(prefers-reduced-motion:reduce) { .deck-slide { transition:none } }
