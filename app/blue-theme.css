@@ -264,3 +264,5 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
   .deck-slide { flex-basis:calc(100% / 1.36) }
 }
 @media(prefers-reduced-motion:reduce) { .deck-slide { transition:none } }
+
+.home-review-actions.home-grades{grid-template-columns:repeat(4,minmax(0,1fr))}

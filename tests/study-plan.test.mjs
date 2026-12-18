@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { reviewActivity, planReviews, addDays, validDate } from "../lib/study-plan.ts";
 const notes = [{ date: "2026-12-01", title: "単語" }];
-test("initial plan preserves the existing 1/3/7/14/30 day schedule", () => {
-  assert.deepEqual(planReviews(notes, []).map(r => r.scheduled), ["2026-12-02", "2026-12-04", "2026-12-08", "2026-12-15", "2026-12-31"]);
+test("good forecasts grow from one day to six and fifteen days", () => {
+  assert.deepEqual(planReviews(notes, []).slice(0,3).map(r => r.scheduled), ["2026-12-02", "2026-12-08", "2026-12-23"]);
 });
 test("missed review remains in history and postpones remaining reviews", () => {
   const events = [{ id: "2026-12-01:0:2026-12-02", source: "2026-12-01", step: 0, scheduled: "2026-12-02", status: "missed", nextDate: "2026-12-06" }];
   let plan = planReviews(notes, events);
   assert.equal(plan[0].status, "missed");
-  assert.deepEqual(plan.filter(r => r.status === "pending").map(r => r.scheduled), ["2026-12-06", "2026-12-08", "2026-12-12", "2026-12-19", "2027-01-04"]);
+  assert.deepEqual(plan.filter(r => r.status === "pending").slice(0,3).map(r => r.scheduled), ["2026-12-06", "2026-12-12", "2026-12-27"]);
   events.push({ id: "2026-12-01:0:2026-12-06", source: "2026-12-01", step: 0, scheduled: "2026-12-06", status: "missed", nextDate: "2026-12-07" });
   plan = planReviews(notes, events);
   assert.equal(plan.filter(r => r.status === "missed").length, 2);
@@ -28,7 +28,7 @@ test("calendar arithmetic handles leap years and rejects impossible dates", () =
 });
 test("uncompleted reviews roll over to today and shift the following schedule", () => {
   const result = planReviews(notes, [], "2026-12-07");
-  assert.deepEqual(result.map(r => r.scheduled), ["2026-12-07", "2026-12-09", "2026-12-13", "2026-12-20", "2027-01-05"]);
+  assert.deepEqual(result.slice(0,3).map(r => r.scheduled), ["2026-12-07", "2026-12-13", "2026-12-28"]);
   assert.equal(result[0].id, "2026-12-01:0:2026-12-02");
   const restored = planReviews(notes, [{ id: result[0].id, source: notes[0].date, step: 0, scheduled: "2026-12-02", status: "pending", nextDate: "2026-12-07" }], "2026-12-07");
   assert.deepEqual(restored, result);
@@ -44,4 +44,27 @@ test("activity retains late completions on action dates even after plans change 
   const changed = [{ ...events[0], status: "pending" }, events[1]];
   assert.equal(reviewActivity(notes, changed).length, 1);
   assert.equal(reviewActivity(notes, changed)[0].id, events[1].id);
+});
+
+test("five legacy completions resume after a year and keep scheduling past ten rounds", () => {
+  const events = [];
+  const next = today => planReviews(notes, events, today).find(r => r.status === "pending");
+  for (const day of [1, 3, 7, 14, 30]) {
+    const r = next();
+    assert.equal(r.scheduled, addDays(notes[0].date, day));
+    events.push({ ...r, status: "done", nextDate: r.scheduled });
+  }
+  const resumed = next("2028-01-01");
+  assert.equal(resumed.scheduled, "2028-01-01");
+  assert.equal(resumed.id, "2026-12-01:5:2027-02-09");
+  assert.deepEqual(resumed.choices.map(c => c.days), [1, 95, 100, 104]);
+  for (let i = 5; i < 15; i++) {
+    const r = next();
+    assert.equal(r.step, i);
+    events.push({ ...r, status: "good", nextDate: i === 5 ? resumed.scheduled : r.scheduled });
+  }
+  assert.equal(next().scheduled, addDays(events.at(-1).nextDate, 365));
+  events.at(-1).status = "again";
+  assert.equal(next().scheduled, addDays(events.at(-1).nextDate, 1));
+  assert.equal(reviewActivity(notes, events).at(-1).status, "done");
 });

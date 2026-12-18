@@ -16,9 +16,9 @@ const date = z.string().refine(validDate);
 const input = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("card"), id: z.string().min(1).max(100), title: z.string().trim().min(1).max(100), content: z.string().max(5000) }),
   z.object({ kind: z.literal("note-delete"), date, updatedAt: z.string().min(1) }),
-  z.object({ kind: z.literal("review-update"), id: z.string().min(1), status: z.enum(["done", "missed", "pending"]) }),
+  z.object({ kind: z.literal("review-update"), id: z.string().min(1), status: z.enum(["again", "hard", "good", "easy", "done", "missed", "pending"]) }),
   z.object({ kind: z.literal("time"), date, minutes: z.number().int().min(0).max(1440), baseMinutes: z.number().int().min(0).max(1440) }),
-  z.object({ kind: z.literal("review"), source: date, step: z.number().int().min(0).max(4), scheduled: date, status: z.enum(["done", "missed"]), today: date }),
+  z.object({ kind: z.literal("review"), source: date, step: z.number().int().min(0), scheduled: date, status: z.enum(["again", "hard", "good", "easy", "done", "missed"]), today: date }),
 ]);
 export async function POST(request: Request) {
   try {
