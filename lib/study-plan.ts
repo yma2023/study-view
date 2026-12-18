@@ -25,6 +25,14 @@ export function addDays(date: string, days: number) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+export function weeklyStudyTime(sunday: string, times: { date: string; minutes: number }[]) {
+  const monday = addDays(sunday, -6);
+  const total = times.reduce((sum, entry) =>
+    entry.date >= monday && entry.date <= sunday ? sum + entry.minutes : sum, 0);
+  return { monday, hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
 export function validDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 }

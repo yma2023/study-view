@@ -34,7 +34,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .calendar-home .calendar-cell{border-color:#d9e4f3;background:linear-gradient(160deg,#fff,#fbfdff)}
 .calendar-home .calendar-cell.empty{background:#f0f4fa}
 .calendar-home .calendar-cell.selected{background:linear-gradient(155deg,#eef5ff,#dceaff);box-shadow:inset 0 0 0 2px #3a74cf}
-.calendar-home .calendar-cell:focus-visible{outline:2px solid #2d68cc;outline-offset:-3px}
+.calendar-home .week-target{position:relative;display:grid;place-items:center;width:44px;max-width:100%;height:44px;border-radius:10px;font-size:18px;line-height:1;cursor:pointer}
+.calendar-home .week-target:hover,.calendar-home .week-target[data-state=open]{background:#dbeafe}
+.calendar-home .calendar-cell button:focus-visible{outline:2px solid #2d68cc;outline-offset:-3px}
 .calendar-home .calendar-cell .day-number{color:#365b8d}
 .calendar-home .calendar-cell.today .day-number{background:var(--blue-fill);color:#fff;box-shadow:0 2px 0 #204c9c,0 3px 7px #2b61bd25}
 .calendar-home details>summary{color:#355d92}

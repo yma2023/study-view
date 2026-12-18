@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reviewActivity, planReviews, addDays, validDate } from "../lib/study-plan.ts";
+import { weeklyStudyTime, reviewActivity, planReviews, addDays, validDate } from "../lib/study-plan.ts";
 const notes = [{ date: "2026-12-01", title: "単語" }];
 test("good forecasts grow from one day to six and fifteen days", () => {
   assert.deepEqual(planReviews(notes, []).slice(0,3).map(r => r.scheduled), ["2026-12-02", "2026-12-08", "2026-12-23"]);
@@ -67,4 +67,16 @@ test("five legacy completions resume after a year and keep scheduling past ten r
   events.at(-1).status = "again";
   assert.equal(next().scheduled, addDays(events.at(-1).nextDate, 1));
   assert.equal(reviewActivity(notes, events).at(-1).status, "done");
+});
+
+test("Sunday totals include Monday through Sunday across the year boundary", () => {
+  const times = [
+    { date: "2026-12-27", minutes: 50 },
+    { date: "2026-12-28", minutes: 45 },
+    { date: "2027-01-01", minutes: 60 },
+    { date: "2027-01-03", minutes: 25 },
+    { date: "2027-01-04", minutes: 10 },
+  ];
+  assert.deepEqual(weeklyStudyTime("2027-01-03", times), { monday: "2026-12-28", hours: 2, minutes: 10 });
+  assert.deepEqual(weeklyStudyTime("2027-01-17", times), { monday: "2027-01-11", hours: 0, minutes: 0 });
 });
