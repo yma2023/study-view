@@ -6,7 +6,7 @@ export const grades = [
 ] as const;
 type Grade = typeof grades[number]["status"];
 export type ReviewEvent = { id: string; source: string; step: number; scheduled: string; status: Grade | "done" | "missed" | "pending"; nextDate: string };
-export type Review = { id: string; source: string; step: number; scheduled: string; preview: string; grade?: Grade; reason?: string; forecast?: boolean; choices?: { status: Grade; label: string; days: number }[]; status: "pending" | "done" | "missed" };
+export type Review = { id: string; source: string; step: number; scheduled: string; preview: string; grade?: Grade; forecast?: boolean; choices?: { status: Grade; label: string; days: number }[]; status: "pending" | "done" | "missed" };
 // SM-2 quality 2/3/4/5. Store ease in hundredths to avoid rounding drift.
 function advance(interval: number, ease: number, grade: typeof grades[number]) {
   const factor = Math.max(130, ease + grade.delta);
@@ -35,7 +35,6 @@ export function planReviews(notes: { date: string; title: string }[], events: Re
     let previous = note.date;
     let interval = 1;
     let ease = 250;
-    let reason = "初回 · 学習の翌日";
     let forecasts = 0;
     // Only bound speculative dates. Replay all recorded rounds, including old five-step plans.
     for (let step = 0; forecasts < 10; step++) {
@@ -46,11 +45,9 @@ export function planReviews(notes: { date: string; title: string }[], events: Re
         const due = !event && today && scheduled < today ? today : scheduled;
         const choices = grades.map(g => ({ status: g.status, label: g.label, days: advance(interval, ease, g).days }));
         result.push({ id, source: note.date, step, scheduled: due, preview: note.title || "タイトルなし",
-          ...outcome(event?.status ?? "pending"), choices, forecast: forecasts > 0,
-          reason: scheduled === due ? reason : `${reason} · ${scheduled}から繰越` });
+          ...outcome(event?.status ?? "pending"), choices, forecast: forecasts > 0 });
         if (event?.status === "missed") {
           scheduled = event.nextDate;
-          reason = "未実施の翌日";
           continue;
         }
         previous = event?.nextDate ?? due;
@@ -60,8 +57,6 @@ export function planReviews(notes: { date: string; title: string }[], events: Re
         ease = next.factor;
         const legacy = event?.status === "done" ? [2, 4, 7, 16][step] : undefined;
         interval = legacy ?? next.days;
-        const basis = legacy ? "旧予定" : event ? (event.status === "done" ? "旧記録" : grade.label) : "普通と仮定";
-        reason = `${previous}（${basis}）の${interval}日後`;
         break;
       }
     }

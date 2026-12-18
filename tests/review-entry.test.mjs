@@ -17,10 +17,9 @@ test("review action menu deletes only on selection and blocks duplicate requests
   };
   let source = readFileSync(new URL("../features/pdf/review-entry.tsx", import.meta.url), "utf8")
     .replace('import { useRef, useState } from "react";', 'const { useRef, useState } = globalThis.__reviewEntryTest;')
-    .replace('import { MoreHorizontal } from "lucide-react";', 'const MoreHorizontal = "icon";')
     .replace('import { moveReviewFocus } from "@/lib/review-keyboard";', `import { moveReviewFocus } from ${JSON.stringify(new URL("../lib/review-keyboard.ts", import.meta.url).href)};`)
     .replace('import { reviewName } from "@/lib/review-name";', 'const reviewName = value => value.trim().length >= 1 && value.trim().length <= 3 ? value.trim() : null;')
-    .replace('import { Popover } from "radix-ui";', 'const Popover = { Root: "popover", Anchor: "anchor", Trigger: "trigger", Portal: "portal", Content: "content", Arrow: "arrow" };');
+    .replace('import { Popover } from "radix-ui";', 'const Popover = { Root: "popover", Trigger: "trigger", Portal: "portal", Content: "content", Arrow: "arrow" };');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   const code = outputText.replace('"react/jsx-runtime"', JSON.stringify(import.meta.resolve("react/jsx-runtime")));
   try {
@@ -30,7 +29,7 @@ test("review action menu deletes only on selection and blocks duplicate requests
     const confirm = tree => nodes(tree).find(n => n.props?.className === "review-delete-confirm");
     const cancel = tree => nodes(tree).find(n => n.type === "button" && n.props.children === "閉じる");
     let tree = render();
-    nodes(tree).find(n => n.props?.className === "review-entry-link").props.onClick();
+    tree.props.onOpenChange(true);
     tree = render();
     assert.equal(opens, 0, "selecting a card must not navigate");
     const menu = nodes(tree).find(n => n.props?.className === "review-entry-menu");

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { MoreHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
 import { moveReviewFocus } from "@/lib/review-keyboard";
 import { reviewName } from "@/lib/review-name";
@@ -42,15 +41,15 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
     finally { pending.current = false; setBusy(false); }
   }
   return <Popover.Root open={open} onOpenChange={value => { if (!pending.current) { changeOpen(value); setEditing(false); setError(""); } }}>
-    <Popover.Anchor asChild>
-      <div className={`review-entry ${active ? "current" : ""}`}>
-        <button type="button" className="review-entry-link" aria-label={`${name || label}の操作を開く`} aria-haspopup="dialog" aria-expanded={open} aria-current={active ? "location" : undefined} onClick={() => { setEditing(false); setError(""); changeOpen(true); }}>
+    <div className={`review-entry ${active ? "current" : ""}`}>
+      <Popover.Trigger asChild>
+        <button type="button" className="review-entry-link" aria-label={`${name || label}の操作を開く`}
+          title="開く・名称の変更・削除" aria-current={active ? "location" : undefined}>
           <span className="review-entry-number">{name || number}</span>
           <span className="review-entry-page">{page}p</span>
         </button>
-        <Popover.Trigger asChild><button type="button" className="review-entry-close" aria-label={`${name || label}のメニュー`} title="開く・名称の変更・削除" disabled={disabled || busy}><MoreHorizontal size={16}/></button></Popover.Trigger>
-      </div>
-    </Popover.Anchor>
+      </Popover.Trigger>
+    </div>
     <Popover.Portal>
       <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); openAction.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
         {editing ? <form onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} onSubmit={event => { event.preventDefault(); void perform(true); }}>
@@ -63,7 +62,7 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
           }
         }}>
           <button ref={openAction} type="button" disabled={busy} onClick={() => { changeOpen(false); onOpen(); }}>開く</button>
-          <button type="button" disabled={busy} onClick={() => { setDraft(name || String(number)); setEditing(true); setError(""); }}>名称の変更</button>
+          <button type="button" disabled={busy || disabled} onClick={() => { setDraft(name || String(number)); setEditing(true); setError(""); }}>名称の変更</button>
           <button type="button" className="review-delete-confirm" disabled={busy || disabled} onClick={() => void perform(false)}>{busy ? "削除中…" : "削除"}</button>
           <button type="button" disabled={busy} onClick={() => changeOpen(false)}>閉じる</button>
         </div>}
