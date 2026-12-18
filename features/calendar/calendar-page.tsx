@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, NotebookPen, ArrowUpRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
 
 import type { Note } from "@/lib/notes";
 import { grades, planReviews, reviewActivity, type ReviewEvent, type Review } from "@/lib/study-plan";
@@ -59,10 +59,9 @@ export default function Home() {
   const activity = useMemo(() => reviewActivity(notes, events), [notes, events]);
   function reviewCard(r: Review) {
     return <div key={r.id} className="home-review-card">
-      <a href={`/focus?date=${r.source}&view=review`} className="home-review-open" aria-label={`${r.source.slice(0,4)}年{fmtLong(r.source)}のPDFとMarkdownを開く`}>
-        <div className="home-review-meta"><time dateTime={r.source}>{r.source.slice(0,4)}年{fmtLong(r.source)}</time><span>{r.step + 1}回目</span></div>
-        <p className="home-review-title">{r.preview || "学習ノート"}</p>
-        <span className="home-review-open-label"><NotebookPen size={14}/>教材とノートを開く<ArrowUpRight size={14}/></span>
+      <div className="home-review-meta"><time dateTime={r.source}>{r.source.slice(0,4)}年{fmtLong(r.source)}</time><span>{r.step + 1}回目</span></div>
+      <a href={`/focus?date=${r.source}&view=review`} className="home-review-open">
+        {r.preview || "学習ノート"}
       </a>
       {r.status === "pending" ? (
         !r.forecast && r.scheduled <= today && <div className="home-review-actions home-grades">

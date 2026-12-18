@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { moveReviewFocus } from "@/lib/review-keyboard";
 import { reviewName } from "@/lib/review-name";
@@ -29,6 +29,33 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
   function changeOpen(value: boolean) {
     setOpen(value); onMenuOpenChange(value);
   }
+  const dismissedByMouse = useRef(false);
+  const dismiss = useEffectEvent(() => {
+    if (!open || editing || pending.current) return;
+    dismissedByMouse.current = true;
+    changeOpen(false);
+  });
+
+  useEffect(() => {
+    if (!open || editing || busy) return;
+    let timer: number | undefined;
+    function trackPointer(event: PointerEvent) {
+      if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
+      // The portal sits above the PDF. Allow crossing the gap from the list to the menu.
+      if (!event.target.closest(".pdf-workspace .viewer-section")) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      } else if (timer === undefined) {
+        timer = window.setTimeout(dismiss, 180);
+      }
+    }
+    document.addEventListener("pointerover", trackPointer, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerover", trackPointer, true);
+    };
+  }, [open, editing, busy]);
+
   async function perform(rename: boolean) {
     if (pending.current || disabled) return;
     const value = reviewName(draft);
@@ -51,7 +78,11 @@ export function ReviewEntry({ page, number, name, label, active, disabled = fals
       </Popover.Trigger>
     </div>
     <Popover.Portal>
-      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover" aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); openAction.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
+      <Popover.Content side="top" align="center" sideOffset={7} collisionPadding={10} className="review-delete-popover"
+        onCloseAutoFocus={event => {
+          if (dismissedByMouse.current) event.preventDefault();
+          dismissedByMouse.current = false;
+        }} aria-label="項目の操作" onOpenAutoFocus={event => { event.preventDefault(); openAction.current?.focus(); }} onEscapeKeyDown={event => { if (pending.current) event.preventDefault(); }}>
         {editing ? <form onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} onSubmit={event => { event.preventDefault(); void perform(true); }}>
           <label>名称（3文字まで）<input autoFocus aria-label="名称（3文字まで）" value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /></label>
           <div className="review-delete-actions"><button type="button" disabled={busy} onClick={() => setEditing(false)}>戻る</button><button type="submit" disabled={busy}>{busy ? "保存中…" : "保存"}</button></div>
