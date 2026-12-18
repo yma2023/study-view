@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
 
 import { Popover } from "radix-ui";
 import type { Note } from "@/lib/notes";
@@ -21,8 +21,10 @@ function WeeklyTotal({ sunday, times, loading }: {
   const { monday, hours, minutes } = weeklyStudyTime(sunday, times);
   const range = `${fmtLong(monday)}〜${fmtLong(sunday)}`;
   return <Popover.Root>
-    <Popover.Trigger type="button" className="week-target" disabled={loading}
-      aria-label={`${range}の学習時間を表示`} title="この週の学習時間">🎯</Popover.Trigger>
+    <Popover.Trigger type="button" className="week-summary" disabled={loading}
+      aria-label={`${range}の学習時間を表示`} title="この週の学習時間">
+      <ChartNoAxesColumn size={16} strokeWidth={2.4} aria-hidden="true"/>
+    </Popover.Trigger>
     <Popover.Portal>
       <Popover.Content side="top" align="end" sideOffset={5} collisionPadding={8}
         aria-label="週間学習時間" className="z-50 rounded-xl border border-blue-100 bg-white px-5 py-4 text-center shadow-lg">

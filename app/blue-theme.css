@@ -34,8 +34,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 .calendar-home .calendar-cell{border-color:#d9e4f3;background:linear-gradient(160deg,#fff,#fbfdff)}
 .calendar-home .calendar-cell.empty{background:#f0f4fa}
 .calendar-home .calendar-cell.selected{background:linear-gradient(155deg,#eef5ff,#dceaff);box-shadow:inset 0 0 0 2px #3a74cf}
-.calendar-home .week-target{position:relative;display:grid;place-items:center;width:44px;max-width:100%;height:44px;border-radius:10px;font-size:18px;line-height:1;cursor:pointer}
-.calendar-home .week-target:hover,.calendar-home .week-target[data-state=open]{background:#dbeafe}
+.calendar-home .week-summary{position:relative;display:grid;place-items:center;width:30px;max-width:100%;height:30px;border-radius:8px;color:#426a9e;cursor:pointer}
+.calendar-home .week-summary svg{box-sizing:content-box;padding:5px;border-radius:7px;background:#edf3fc;box-shadow:inset 0 0 0 1px #d9e5f6}
+.calendar-home .week-summary:hover svg{background:#dceaff;color:#285da4}
+.calendar-home .week-summary[data-state=open] svg{background:var(--blue-fill);color:white;box-shadow:0 2px 0 #204c9c}
+.calendar-home .week-summary:disabled{opacity:.5;cursor:wait}
+@media(pointer:coarse){.calendar-home .week-summary{width:44px;height:44px}}
 .calendar-home .calendar-cell button:focus-visible{outline:2px solid #2d68cc;outline-offset:-3px}
 .calendar-home .calendar-cell .day-number{color:#365b8d}
 .calendar-home .calendar-cell.today .day-number{background:var(--blue-fill);color:#fff;box-shadow:0 2px 0 #204c9c,0 3px 7px #2b61bd25}
