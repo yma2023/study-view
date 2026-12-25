@@ -9,10 +9,11 @@ const memoryStorage = () => {
 
 test("reload restores each PDF independently, including zoom, page, offset and panel settings", () => {
   const storage = memoryStorage();
-  const saved = { position: { page: 37, top: 0.65, left: 0.4 }, zoom: 160, displayMode: "spread", sidebarOpen: false, filter: "bookmarks" };
+  const saved = { position: { page: 37, top: 0.65, left: 0.4 }, zoom: 160, displayMode: "spread", spreadShifted: true, sidebarOpen: false, filter: "bookmarks" };
   saveReadingState("math", saved, storage);
   saveReadingState("english", { position: { page: 8, top: 0.1, left: 0 }, zoom: 120 }, storage);
   assert.deepEqual(readReadingState("math", storage), saved);
+  assert.equal(readReadingState("english", storage).spreadShifted, false);
   assert.equal(readReadingState("english", storage).position.page, 8);
   assert.deepEqual(readReadingState("new-pdf", storage), initialReadingState());
   // Changing settings before the PDF finishes loading must not erase its position.

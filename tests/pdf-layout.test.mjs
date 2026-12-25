@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentPdfPage, pdfLayout } from "../lib/pdf-layout.ts";
+import { adjacentPdfPage, pdfRows, pdfLayout } from "../lib/pdf-layout.ts";
 
 const portrait = { width: 1440, height: 900, pageWidth: 595, pageHeight: 842,
   pageCount: 5, zoom: 100, fullscreen: true };
@@ -36,4 +36,20 @@ test("spread navigation advances pairs and reaches an unpaired final page", () =
   assert.equal(adjacentPdfPage(5, 5, -1, true), 3);
   assert.equal(adjacentPdfPage(1, 5, -1, true), 1);
   assert.equal(adjacentPdfPage(2, 5, 1, false), 3);
+});
+
+test("shifted spreads keep the cover separate and navigate by visible row", () => {
+  for (const total of [1, 2, 5, 6]) {
+    const pages = Array.from({ length: total }, (_, i) => i + 1);
+    assert.deepEqual(pdfRows(pages, false, true), pages.map(page => [page]));
+    const rows = pdfRows(pages, true, true);
+    assert.deepEqual(rows, [[1], [2, 3], [4, 5], [6]].map(row => row.filter(p => p <= total)).filter(row => row.length));
+    rows.forEach((row, i) => {
+      for (const page of row) {
+        for (const direction of [-1, 1]) {
+          assert.equal(adjacentPdfPage(page, total, direction, true, true), rows[i + direction]?.[0] ?? page);
+        }
+      }
+    });
+  }
 });

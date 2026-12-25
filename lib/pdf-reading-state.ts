@@ -3,12 +3,12 @@ import type { PdfDisplayMode } from "./pdf-layout.ts";
 // Relative offsets survive zoom and rotation. Top may be negative when a
 // bookmark centers its page below the top edge of the viewport.
 export type ReadingPosition = { page: number; top: number; left: number };
-export type PdfReadingState = { position: ReadingPosition; zoom: number; displayMode: PdfDisplayMode; sidebarOpen: boolean; filter: number | "bookmarks" | null };
+export type PdfReadingState = { position: ReadingPosition; zoom: number; displayMode: PdfDisplayMode; spreadShifted: boolean; sidebarOpen: boolean; filter: number | "bookmarks" | null };
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 const prefix = "study-view:pdf-reading:v1:";
 const fraction = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 const verticalOffset = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? Math.min(1, value) : 0;
-export const initialReadingState = (): PdfReadingState => ({ position: { page: 1, top: 0, left: 0 }, zoom: 100, displayMode: "auto", sidebarOpen: true, filter: null });
+export const initialReadingState = (): PdfReadingState => ({ position: { page: 1, top: 0, left: 0 }, zoom: 100, displayMode: "auto", spreadShifted: false, sidebarOpen: true, filter: null });
 
 export function normalizeReadingState(value: unknown): PdfReadingState {
   const result = initialReadingState();
@@ -16,6 +16,7 @@ export function normalizeReadingState(value: unknown): PdfReadingState {
   const data = value as Partial<PdfReadingState>;
   if (typeof data.zoom === "number" && Number.isFinite(data.zoom)) result.zoom = Math.max(50, Math.min(200, data.zoom));
   if (data.displayMode === "auto" || data.displayMode === "single" || data.displayMode === "spread") result.displayMode = data.displayMode;
+  result.spreadShifted = data.spreadShifted === true;
   if (typeof data.sidebarOpen === "boolean") result.sidebarOpen = data.sidebarOpen;
   if (data.filter === "bookmarks" || (typeof data.filter === "number" && Number.isInteger(data.filter) && data.filter >= 1 && data.filter <= 5)) result.filter = data.filter;
   if (data.position && typeof data.position === "object") result.position = {

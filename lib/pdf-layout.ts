@@ -25,7 +25,19 @@ export function pdfLayout(options: LayoutOptions) {
   return { spread, scale };
 }
 
-export function adjacentPdfPage(page: number, total: number, direction: -1 | 1, spread: boolean) {
-  const first = spread ? page - (page - 1) % 2 : page;
-  return Math.max(1, Math.min(total, first + direction * (spread ? 2 : 1)));
+export function pdfRows<T>(pages: T[], spread: boolean, shifted: boolean) {
+  const rows: T[][] = [];
+  for (let index = 0; index < pages.length;) {
+    const count = spread && !(shifted && index === 0) ? 2 : 1;
+    rows.push(pages.slice(index, index + count));
+    index += count;
+  }
+  return rows;
+}
+
+export function adjacentPdfPage(page: number, total: number, direction: -1 | 1, spread: boolean, shifted = false) {
+  // In shifted spreads, the virtual page before page 1 is blank.
+  const first = spread ? page - (page - (shifted ? 0 : 1)) % 2 : page;
+  const target = first + direction * (spread ? 2 : 1);
+  return target > total ? page : Math.max(1, target);
 }

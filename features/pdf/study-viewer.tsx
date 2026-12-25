@@ -46,6 +46,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     setSidebarOpen(next || reviewHovered.current);
     try { localStorage.setItem("study-view:review-pinned", String(next)); } catch {}
   }
+  const [spreadShifted, setSpreadShifted] = useState(false);
   const [spread, setSpread] = useState(false);
   const [resumePosition, setResumePosition] = useState(() => initialReadingState().position);
   const [displayMode, setDisplayMode] = useState<PdfDisplayMode>("auto");
@@ -87,13 +88,13 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     reviewMenuOpen.current = false;
     setDeletingMarks([]); setMarks([]); setPageCount(0); setSelectedMark(null); setSpread(false);
     const saved = activeId ? readReadingState(activeId) : initialReadingState();
-    setResumePosition(saved.position); setZoom(saved.zoom); setDisplayMode(saved.displayMode);
+    setResumePosition(saved.position); setZoom(saved.zoom); setDisplayMode(saved.displayMode); setSpreadShifted(saved.spreadShifted);
     setPage(saved.position.page); setPageInput(String(saved.position.page)); setFilter(saved.filter); setSidebarOpen(false);
     setBookmarks([]); setSelectedBookmark(null); setSavingBookmark(false); setBookmarkError("");
   }
   useEffect(() => {
-    if (activeId) saveReadingState(activeId, { zoom, displayMode, filter });
-  }, [activeId, zoom, displayMode, filter]);
+    if (activeId) saveReadingState(activeId, { zoom, displayMode, spreadShifted, filter });
+  }, [activeId, zoom, displayMode, spreadShifted, filter]);
 
   const activeDoc = docs.find((doc) => doc.id === activeId) ?? null;
   const filteredMarks = useMemo(() => marks.filter((m) => filter === null || m.count === filter).sort((a,b) => a.page-b.page || a.y-b.y), [marks, filter]);
@@ -302,6 +303,8 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
     if (filteredMarks[next]) goToMark(filteredMarks[next]);
   }
 
+  const previousPage = adjacentPdfPage(page, pageCount, -1, spread, spreadShifted);
+  const nextPage = adjacentPdfPage(page, pageCount, 1, spread, spreadShifted);
   return <section aria-label="PDFビューア" className="pdf-workspace app-shell">
     <input ref={fileRef} hidden type="file" accept="application/pdf,.pdf" disabled={uploading} onChange={(event)=>{
       const file = event.currentTarget.files?.[0];
@@ -318,6 +321,10 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
                 {([{ value: "auto", label: "自動" }, { value: "single", label: "1ページ" }, { value: "spread", label: "見開き" }] as const).map(({ value, label }) =>
                   <button key={value} type="button" aria-pressed={displayMode === value} onClick={() => setDisplayMode(value)}>{label}</button>)}
               </div>
+              <div className="study-menu-options">
+                <button type="button" disabled={!activeDoc} aria-pressed={spreadShifted}
+                  onClick={() => setSpreadShifted(value => !value)}>見開きを1ページずらす</button>
+              </div>
             </>,
             fileActions: <>
               <button type="button" className="study-menu-action" disabled={uploading} onClick={()=>fileRef.current?.click()}><FilePlus2/>PDFを追加</button>
@@ -330,9 +337,9 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
             {docs.map((doc) => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
           </select>
           <div className="page-control">
-            <Button variant="ghost" size="icon" className="page-step" aria-label={spread ? "前の見開き" : "前のページ"} onClick={()=>goToPage(adjacentPdfPage(page,pageCount,-1,spread))} disabled={!pageCount || page<=(spread ? 2 : 1)}><ChevronLeft/></Button>
+            <Button variant="ghost" size="icon" className="page-step" aria-label={spread ? "前の見開き" : "前のページ"} onClick={()=>goToPage(previousPage)} disabled={!pageCount || previousPage === page}><ChevronLeft/></Button>
             <label><input aria-label="ページ番号" value={pageInput} inputMode="numeric" disabled={!pageCount} onChange={(e)=>setPageInput(e.target.value)} onBlur={()=>goToPage(Number(pageInput))} onKeyDown={(e)=>e.key==="Enter"&&goToPage(Number(pageInput))}/><span>/ {pageCount || "—"}</span></label>
-            <Button variant="ghost" size="icon" className="page-step" aria-label={spread ? "次の見開き" : "次のページ"} onClick={()=>goToPage(adjacentPdfPage(page,pageCount,1,spread))} disabled={!pageCount || (spread ? page-(page-1)%2+2>pageCount : page===pageCount)}><ChevronRight/></Button>
+            <Button variant="ghost" size="icon" className="page-step" aria-label={spread ? "次の見開き" : "次のページ"} onClick={()=>goToPage(nextPage)} disabled={!pageCount || nextPage === page}><ChevronRight/></Button>
           </div>
 
         </div>
@@ -342,7 +349,7 @@ export default function StudyViewer({ initialDocumentId, onDocumentChange, rende
       <PdfViewer key={activeId} ref={viewerRef} url={`/api/documents/${activeId}/file`} name={activeDoc.name}
         initialPosition={resumePosition} onPositionChange={position => {
           if (activeId) saveReadingState(activeId, { position });
-        }} zoom={zoom} fullscreen={false} displayMode={displayMode} onLoad={(pages) => {
+        }} zoom={zoom} fullscreen={false} displayMode={displayMode} spreadShifted={spreadShifted} onLoad={(pages) => {
           setPageCount(pages); setStatus("PDF上をクリックするとXを置けます");
         }} onError={setStatus} onSpreadChange={setSpread} onPageChange={updatePage}
         onPlaceMark={filter === "bookmarks" ? startBookmark : addMark}

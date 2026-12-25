@@ -7,7 +7,7 @@ import {
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { clampPage, pagePosition, type PagePosition } from "@/lib/pdf-position";
 import { captureReadingPosition, readingScrollTarget, type ReadingPosition } from "@/lib/pdf-reading-state";
-import { pdfLayout, type PdfDisplayMode } from "@/lib/pdf-layout";
+import { pdfLayout, pdfRows, type PdfDisplayMode } from "@/lib/pdf-layout";
 
 export type PdfViewerHandle = {
   goTo: (page: number, position?: { x: number; y: number }) => void;
@@ -21,6 +21,7 @@ type Props = {
   zoom: number;
   fullscreen: boolean;
   displayMode: PdfDisplayMode;
+  spreadShifted: boolean;
   onLoad: (pages: number) => void;
   onError: (message: string) => void;
   onPageChange: (page: number) => void;
@@ -105,7 +106,7 @@ function PdfPage({ pdfPage, width, scrollRoot, onPlaceMark, children }: {
 }
 
 const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
-  url, name, initialPosition, onPositionChange, zoom, fullscreen, displayMode, onLoad, onError, onPageChange, onSpreadChange, onPlaceMark, renderMarks,
+  url, name, initialPosition, onPositionChange, zoom, fullscreen, displayMode, spreadShifted, onLoad, onError, onPageChange, onSpreadChange, onPlaceMark, renderMarks,
 }, ref) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
@@ -126,9 +127,8 @@ const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
   const dimensions = pages.map((page) => page.getViewport({ scale: 1 }));
   const layout = pdfLayout({ ...size, pageWidth: Math.max(1, ...dimensions.map((page) => page.width)),
     pageHeight: Math.max(1, ...dimensions.map((page) => page.height)), pageCount: pages.length, zoom, fullscreen, mode: displayMode });
-  const rows: PDFPageProxy[][] = [];
-  const columns = layout.spread ? 2 : 1;
-  for (let index = 0; index < pages.length; index += columns) rows.push(pages.slice(index, index + columns));
+  const rows = pdfRows(pages, layout.spread, spreadShifted);
+
 
   useLayoutEffect(() => { callbacks.current = { onLoad, onError, onPageChange, onPositionChange }; }, [onLoad, onError, onPageChange, onPositionChange]);
   useEffect(() => { onSpreadChange(layout.spread); }, [layout.spread, onSpreadChange]);
@@ -174,7 +174,7 @@ const PdfViewer = forwardRef<PdfViewerHandle, Props>(function PdfViewer({
     callbacks.current.onPageChange(target);
     // Persist the clamped page, never the temporary page 1 used during loading.
     callbacks.current.onPositionChange(position.current);
-  }, [pages, measured, size, layout.spread, layout.scale]);
+  }, [pages, measured, size, layout.spread, layout.scale, spreadShifted]);
 
   useEffect(() => {
     const flush = () => {

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { House, Columns2, Ellipsis, FileText, NotebookPen } from "lucide-react";
-import { OfflineSync } from "@/components/offline-sync";
+import { PendingNotes } from "@/components/pending-notes";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -37,7 +37,7 @@ export function StudyNavigation({ layout, onLayout, onBack, displayControls, fil
         {displayControls}
       </section>
       {fileActions && <section className="study-menu-section" aria-label="PDFファイルの操作"><h2 className="study-menu-label">ファイル</h2>{fileActions}</section>}
-      <OfflineSync/>
+      <PendingNotes/>
     </PopoverContent>
   </Popover>
   </>;
