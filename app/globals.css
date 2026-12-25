@@ -140,7 +140,14 @@
 
 @media(max-width:700px){.calendar-cell{padding:4px;min-height:88px}.calendar-cell a{font-size:10px;padding:3px 2px}.calendar-cell span[class*="truncate"]{font-size:9px;padding:3px 1px}.day-number{width:26px;height:26px}.icon-btn{min-width:44px;min-height:44px}}
 
-.calendar-home .calendar-cell{min-height:86px;padding:6px}.calendar-home .day-number{width:25px;height:25px;font-size:12px}
+.calendar-days{container-type:inline-size;font-variant-numeric:tabular-nums}
+.calendar-days .calendar-cell:nth-last-child(-n+7){border-bottom:0}
+.calendar-home .calendar-cell{min-height:86px;padding:6px;gap:3px}
+.calendar-date{flex:none;flex-wrap:wrap}
+@container (max-width:560px){
+  .calendar-date{flex-direction:column}
+}
+.calendar-home .day-number{width:25px;height:25px;font-size:12px}
 @media(max-width:700px){.calendar-home .calendar-cell{min-height:70px;padding:3px}.calendar-home .calendar-cell a{padding:2px;font-size:10px}.calendar-home .calendar-cell span[class*="truncate"]{padding:2px 1px;font-size:9px}}
 
 /* Restrained typography and neutral controls for the study workspace. */
