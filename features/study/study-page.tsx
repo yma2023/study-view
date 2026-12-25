@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Save } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { StudySplit } from "./study-split";
 import StudyViewer from "@/features/pdf/study-viewer";
 import { StudyNavigation, type StudyLayout, type StudyMenuOptions } from "./study-navigation";
 import { CompactTimer } from "@/components/compact-timer";
@@ -151,7 +152,7 @@ function FocusNote({ date, noteView, splitView }: { date: string; noteView: bool
           </button></>;
 
   return <>
-    <div className="study-split" data-layout={layout}>
+    <StudySplit layout={layout}>
       <section className="study-pdf-panel" aria-label="学習用PDF">
         {ready ? <StudyViewer initialDocumentId={draft.documentId} onDocumentChange={selectDocument} renderMenu={renderMenu}/> : <><header className="study-note-header">{renderMenu()}</header><p className="p-6 text-sm" role="status">{error || "学習画面を読み込んでいます…"}</p></>}
       </section>
@@ -163,6 +164,6 @@ function FocusNote({ date, noteView, splitView }: { date: string; noteView: bool
         {uploadError && <p role="alert" className="mt-3 text-sm text-red-600">{uploadError}</p>}
       </div>
     </section>
-    </div>
+    </StudySplit>
   </>;
 }

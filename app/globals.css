@@ -21,7 +21,15 @@
 
 /* A compact workspace with independently scrolling study panels. */
 .study-page{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;--wash:#f4f5f7;--line:#e7e9ed;--accent-strong:#526477;--ring:#526477;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-.study-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.study-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--pdf-share)) auto minmax(0,var(--note-share))}
+.study-split:not([data-layout="split"])>.study-divider{display:none}
+.study-divider{display:grid;place-items:center;position:relative;width:10px;cursor:col-resize;touch-action:none;user-select:none;background:#dfebf9}
+.study-divider::after{content:"";width:4px;height:44px;background:#789bc6;border-radius:4px}
+.study-divider:hover::after,.study-divider:active::after,.study-divider:focus-visible::after{background:#1764c4}
+.study-divider:focus-visible{outline:2px solid #1764c4;outline-offset:-2px}
+@media(any-pointer:coarse){
+.study-divider::before{content:"";position:absolute;width:44px;height:64px;z-index:2}
+}
 .study-pdf-panel{min-width:0;min-height:0;overflow:hidden;border-right:1px solid var(--line)}
 .study-pdf-panel .app-shell{height:100%;background:var(--wash)}
 .study-note-panel{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff}
@@ -32,7 +40,10 @@
 .pdf-workspace .viewer-section,.pdf-workspace .pdf-scroll{background:var(--wash)}
 .pdf-workspace .empty-state h1{font-size:clamp(24px,3vw,38px)}
 @media(max-width:900px) and (orientation:portrait), (max-width:700px){
-.study-split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.study-split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--pdf-share)) auto minmax(0,var(--note-share))}
+.study-divider{width:auto;height:10px;cursor:row-resize}
+.study-divider::after{width:44px;height:4px}
+.study-divider::before{width:64px;height:44px}
 .study-pdf-panel{border-right:0;border-bottom:1px solid var(--line)}
 .study-note-panel .note-body{min-height:200px}
 }
