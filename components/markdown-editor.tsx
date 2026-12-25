@@ -115,6 +115,14 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
     onChange(editorMarkdown(event.currentTarget));
   }
 
+  function renderEditedBlock(block: HTMLElement) {
+    const fragment = document.createDocumentFragment();
+    fragment.append(block.cloneNode(true));
+    const template = document.createElement("template");
+    template.innerHTML = safeMarkdownHtml(editorMarkdown(fragment), document);
+    return template.content;
+  }
+
   function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !event.nativeEvent.isComposing) {
       const root = event.currentTarget;
@@ -190,11 +198,9 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       let last: Node | null = null;
       for (const block of Array.from(root.children) as HTMLElement[]) {
         if (!selected.intersectsNode(block) || block.matches("pre,ul,ol,table") || block.querySelector("img")) continue;
-        const text = block.innerText;
-        const template = document.createElement("template");
-        template.innerHTML = safeMarkdownHtml(text, document);
-        last = template.content.lastChild;
-        block.replaceWith(template.content);
+        const rendered = renderEditedBlock(block);
+        last = rendered.lastChild;
+        block.replaceWith(rendered);
       }
       if (last) {
         const caret = document.createRange(); caret.selectNodeContents(last); caret.collapse(false);
@@ -285,17 +291,21 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
         onChange(editorMarkdown(root)); return;
       }
     }
-    if (!/^(#{1,6} |---+$|[-*] )|\*\*.+\*\*/.test(text)) return;
+    if (!/^(#{1,6} |---+$|[-*] )|\*.+\*/.test(text)) return;
+    if (block.querySelector("img")) return;
+    const remaining = range.cloneRange();
+    remaining.selectNodeContents(block);
+    remaining.setStart(range.startContainer, range.startOffset);
+    if (remaining.toString()) return;
     // Wait for the closing fence before interpreting individual lines.
     for (let previous = block.previousElementSibling; previous; previous = previous.previousElementSibling) {
       if (previous.matches("pre,ul,ol,table")) break;
       if (/^ {0,3}(`{3,}|~{3,})/.test(previous.textContent ?? "")) return;
     }
     event.preventDefault();
-    const template = document.createElement("template");
-    template.innerHTML = safeMarkdownHtml(text, document);
+    const rendered = renderEditedBlock(block);
     const next = document.createElement("p"); next.appendChild(document.createElement("br"));
-    block.replaceWith(template.content, next);
+    block.replaceWith(rendered, next);
     const caret = document.createRange(); caret.setStart(next, 0); caret.collapse(true);
     selection.removeAllRanges(); selection.addRange(caret);
     onChange(editorMarkdown(root));

@@ -48,7 +48,7 @@ export function safeMarkdownUrl(value: string, image = false) {
 export function safeMarkdownHtml(markdown: string, document: Document) {
   const template = document.createElement("template");
   template.innerHTML = renderMarkdown(markdown, true);
-  const allowed = new Set(["P", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "STRONG", "B", "EM", "I", "DEL", "S", "CODE", "PRE", "BLOCKQUOTE", "UL", "OL", "LI", "A", "IMG", "HR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"]);
+  const allowed = new Set(["P", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "STRONG", "B", "EM", "I", "U", "DEL", "S", "CODE", "PRE", "BLOCKQUOTE", "UL", "OL", "LI", "A", "IMG", "HR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"]);
   const blocked = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "BUTTON", "TEMPLATE"]);
   for (const element of Array.from(template.content.querySelectorAll("*"))) {
     if (blocked.has(element.tagName)) { element.remove(); continue; }
@@ -68,6 +68,11 @@ export function safeMarkdownHtml(markdown: string, document: Document) {
     }
     if (element.tagName === "A" && !safeMarkdownUrl(element.getAttribute("href") ?? "")) element.removeAttribute("href");
   }
+  // Applying the same format via selection and Markdown should toggle off in one step.
+  for (const node of template.content.querySelectorAll("strong, b, em, i, u")) {
+    const selector = node.matches("strong,b") ? "strong,b" : node.matches("em,i") ? "em,i" : "u";
+    if (node.parentElement?.closest(selector)) node.replaceWith(...Array.from(node.childNodes));
+  }
   for (const code of template.content.querySelectorAll<HTMLElement>("pre > code.language-study-note-fence")) {
     code.removeAttribute("class");
     code.dataset.noteFence = "";
@@ -76,8 +81,22 @@ export function safeMarkdownHtml(markdown: string, document: Document) {
   return template.innerHTML;
 }
 
-// Keep the contents literal except for bullet markers and bold. Never parse
-// code as HTML, even when it contains tags or Markdown links.
+// Only construct the three supported inline elements. Other tags, attributes
+// and links in a note fence remain literal text.
+function appendNoteInline(parent: DocumentFragment | HTMLElement, source: string, depth = 0) {
+  if (depth >= 8) { parent.append(source); return; }
+  const pattern = /<(strong|em|u)>(.+?)<\/\1>|(?<![\\*])(\*\*|\*)(?![\s*])(.+?)(?<![\s*])\3(?!\*)/g;
+  let start = 0;
+  for (const match of source.matchAll(pattern)) {
+    const tag = match[1] ?? (match[3] === "**" ? "strong" : "em");
+    const element = parent.ownerDocument.createElement(tag);
+    appendNoteInline(element, match[2] ?? match[4], depth + 1);
+    parent.append(source.slice(start, match.index), element);
+    start = match.index + match[0].length;
+  }
+  parent.append(source.slice(start));
+}
+
 export function formatNoteCode(code: HTMLElement, source: string) {
   const doc = code.ownerDocument;
   const fragment = doc.createDocumentFragment();
@@ -92,13 +111,7 @@ export function formatNoteCode(code: HTMLElement, source: string) {
       fragment.append(bullet[1], marker, bullet[3]);
       start = bullet[0].length;
     }
-    for (const match of line.matchAll(/(?<!\\)\*\*(?!\s)(.+?)(?<!\s)\*\*/g)) {
-      const strong = doc.createElement("strong");
-      strong.textContent = match[1];
-      fragment.append(line.slice(start, match.index), strong);
-      start = match.index + match[0].length;
-    }
-    fragment.append(line.slice(start));
+    appendNoteInline(fragment, line.slice(start));
   }
   code.replaceChildren(fragment);
 }
@@ -109,8 +122,14 @@ export function noteCodeSource(node: Node): string {
   if (el.tagName === "BR") return "\n";
   const text = Array.from(node.childNodes).map(noteCodeSource).join("");
   if (el.tagName === "SPAN" && el.hasAttribute("data-bullet")) return text.replace("•", el.getAttribute("data-bullet")!);
-  if ((el.tagName === "STRONG" || el.tagName === "B") && text) return "**" + text + "**";
-  return text;
+  if (!text.trim()) return text;
+  const formats = inlineFormats(el);
+  if (formats.length === 1 && formats[0] === "strong" && !/[*<>\n]/.test(text)
+      && !el.previousSibling?.textContent?.endsWith("*") && !el.nextSibling?.textContent?.startsWith("*")
+      && !el.previousSibling?.nodeName.match(/^(B|STRONG)$/) && !el.nextSibling?.nodeName.match(/^(B|STRONG)$/)) {
+    return "**" + text + "**";
+  }
+  return wrapFormats(text, formats);
 }
 
 /** Read visible editable lines without carrying bold/italic into Markdown syntax. */
@@ -132,7 +151,9 @@ export function editorFenceAt(nodes: Node[], start: number) {
     const node = nodes[end] as HTMLElement;
     if (end > start && node.nodeType === 3 && /^[\t\r\n ]*$/.test(node.textContent ?? "") && /[\r\n]/.test(node.textContent ?? "")) continue;
     if (node.nodeType === 1 && (/^(PRE|UL|OL|TABLE)$/.test(node.tagName) || node.querySelector("img"))) return null;
-    const current = editorLineText(node).split("\n");
+    const plain = editorLineText(node);
+    const formatLine: boolean = opening?.[0].trim() === "```" && !/^ {0,3}`{3,}[ \t]*$/.test(plain.trimEnd());
+    const current: string[] = (formatLine ? noteCodeSource(node).replace(/\u00a0/g, " ") : plain).split("\n");
     // A placeholder BR is one empty editable line, not two code lines.
     if (current.length === 2 && current.every(line => !line)) current.pop();
     for (let index = 0; index < current.length; index++) {
@@ -154,10 +175,25 @@ export function editorFenceAt(nodes: Node[], start: number) {
   return null;
 }
 
+// Browsers use either tags or inline styles for the same editing commands.
+// Only translate known styles, never copy a style attribute into the note.
+function inlineFormats(el: HTMLElement) {
+  const formats: ("strong" | "em" | "u")[] = [];
+  const style = el.style;
+  if (/^(STRONG|B)$/.test(el.tagName) || style?.fontWeight === "bold" || Number(style?.fontWeight) >= 600) formats.push("strong");
+  if (/^(EM|I)$/.test(el.tagName) || style?.fontStyle === "italic") formats.push("em");
+  if (el.tagName === "U" || style?.textDecorationLine?.includes("underline") || style?.textDecoration?.includes("underline")) formats.push("u");
+  return formats;
+}
+
+function wrapFormats(text: string, formats: ReturnType<typeof inlineFormats>) {
+  return formats.reduceRight((body, format) => `<${format}>${body}</${format}>`, text);
+}
+
 // Serialize browser editing markup without collapsing code indentation or empty paragraphs.
-export function editorMarkdown(root: Node, interpretInline = false): string {
+export function editorMarkdown(root: Node, interpretInline = true): string {
   const escapeText = (text: string) => text.replace(/\\/g, "\\\\").replace(interpretInline ? /([\[\]<>])/g : /([`*_[\]<>~])/g, "\\$1").replace(/\u00a0/g, " ");
-  const children = (node: Node): string => Array.from(node.childNodes).map(child => serialize(child)).join("");
+  const children = (node: Node): string => Array.from(node.childNodes).map(child => serialize(child, node.childNodes.length > 1 || (node as HTMLElement).tagName === "SPAN")).join("");
   // Browsers can leave empty formatting at the caret (including around pasted
   // images). Empty/whitespace-only emphasis becomes literal Markdown markers;
   // surrounding whitespace must also stay outside the delimiters.
@@ -168,7 +204,7 @@ export function editorMarkdown(root: Node, interpretInline = false): string {
     const trailing = text.slice(text.trimEnd().length);
     return `${leading}${delimiter}${content}${delimiter}${trailing}`;
   };
-  const serialize = (node: Node): string => {
+  const serialize = (node: Node, hasSiblings = false): string => {
     if (node.nodeType === 3) {
       const text = node.textContent ?? "";
       // HTML indentation between block elements is not a user-entered line break.
@@ -198,8 +234,16 @@ export function editorMarkdown(root: Node, interpretInline = false): string {
     if ((tag === "p" || tag === "div") && !el.querySelector("img") && /^ {0,3}(?:-[ \t]*){3,}$/.test(editorLineText(el).trimEnd())) return "---\n\n";
     const text = children(el);
     if (/^h[1-6]$/.test(tag)) return `${"#".repeat(Number(tag[1]))} ${text.trimEnd()}\n\n`;
-    if (tag === "strong" || tag === "b") return emphasis(text, "**");
-    if (tag === "em" || tag === "i") return emphasis(text, "*");
+    if (/^(strong|b|em|i|u|span)$/.test(tag)) {
+      const formats = inlineFormats(el);
+      if (!text.trim() || !formats.length) return text;
+      // Adjacent or nested Markdown delimiters can join into a different run
+      // of stars. Use unambiguous inline tags for mixed formatting instead.
+      if (!hasSiblings && formats.length === 1 && formats[0] !== "u" && !/[*_<>\n]/.test(text)) {
+        return emphasis(text, formats[0] === "strong" ? "**" : "*");
+      }
+      return wrapFormats(text, formats);
+    }
     if (tag === "del" || tag === "s") return emphasis(text, "~~");
     if (tag === "a") {
       const href = el.getAttribute("href");
@@ -228,7 +272,7 @@ export function editorMarkdown(root: Node, interpretInline = false): string {
   for (let index = 0; index < nodes.length; index++) {
     const fence = editorFenceAt(nodes, index);
     if (fence) { markdown += fence.markdown + "\n\n"; index = fence.end; }
-    else markdown += serialize(nodes[index]);
+    else markdown += serialize(nodes[index], nodes.length > 1);
   }
   return markdown.replace(/\n{1,2}$/, "");
 }

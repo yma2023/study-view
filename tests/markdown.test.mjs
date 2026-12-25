@@ -175,3 +175,36 @@ test("formatted note fences retain bullet markers, indentation, bold and literal
     assert.equal(editorMarkdown(root, explicit), "```\n- **重要**\n  * 次\n\n+ <tag> \\*そのまま\n```");
   }
 });
+
+test("selection formats survive next to typed Markdown during automatic and explicit saves", () => {
+  const body = el("div", [el("p", [
+    text("**重要** "), el("b", [text("太字")]), el("i", [text("斜体")]),
+    el("u", [el("b", [text("下線")])]),
+  ])]);
+  const saved = editorMarkdown(body);
+  assert.equal(saved, editorMarkdown(body, true));
+  assert.equal(renderMarkdown(saved), "<p><strong>重要</strong> <strong>太字</strong><em>斜体</em><u><strong>下線</strong></u></p>");
+});
+
+test("browser CSS formatting stores only supported styles, including underline", () => {
+  const span = el("span", [text("選択")]);
+  span.style = { fontWeight: "700", fontStyle: "italic", textDecorationLine: "underline", color: "red" };
+  assert.equal(editorMarkdown(el("div", [el("p", [span])])), "<strong><em><u>選択</u></em></strong>");
+});
+
+test("selection formats inside note fences preserve bullets and do not affect labelled code", () => {
+  const word = el("u", [el("i", [el("b", [text("語句")])])]);
+  const note = el("code", [text("- "), word], { "data-note-fence": "" });
+  const literal = el("code", [word], { class: "language-js" });
+  assert.equal(editorMarkdown(el("div", [el("pre", [note]), el("pre", [literal])])),
+    "```\n- <u><em>**語句**</em></u>\n```\n\n```js\n語句\n```");
+});
+
+test("selection formatting applied before closing a typed note fence is retained", () => {
+  const body = el("div", [
+    el("p", [text("```")]),
+    el("p", [text("- **重要** "), el("u", [text("下線")])]),
+    el("p", [el("b", [text("```")])]),
+  ]);
+  assert.equal(editorMarkdown(body), "```\n- **重要** <u>下線</u>\n```");
+});
