@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode, type FormEvent } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ClipboardEvent, type ReactNode, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { markdownHeadings } from "@/lib/markdown-headings";
@@ -9,7 +9,10 @@ import { separateEditorImages, editorImageSelected, protectEditorImageBoundary }
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
 
+export type MarkdownEditorHandle = { prepareSave: () => void };
+
 type Props = {
+  ref?: React.Ref<MarkdownEditorHandle>;
   titleControl?: ReactNode;
   value: string;
   imageWidths: Record<string, number>;
@@ -18,7 +21,7 @@ type Props = {
   uploadImage: (file: File) => Promise<NoteImage | null>;
 };
 
-export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize, onChange, uploadImage }: Props) {
+export function MarkdownEditor({ ref, titleControl, value, imageWidths, onImageResize, onChange, uploadImage }: Props) {
   const preview = useRef<HTMLDivElement>(null);
   const selectedImage = useRef<HTMLImageElement | null>(null);
   const [pasting, setPasting] = useState(false);
@@ -28,6 +31,23 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
   const tocPanel = useRef<HTMLElement>(null);
   const jumpTarget = useRef<number | null>(null);
   const headings = markdownHeadings(value);
+  const [renderVersion, setRenderVersion] = useState(0);
+  const edited = useRef(false);
+
+  useImperativeHandle(ref, () => ({
+    prepareSave() {
+      const root = preview.current;
+      if (!root || pasting || (!edited.current && document.activeElement !== root)) return;
+      const markdown = editorMarkdown(root);
+      root.blur();
+      // The draft may already contain exactly this Markdown. Still replace the
+      // browser's temporary formatting with the same markup used on reload.
+      flushSync(() => {
+        if (markdown !== value) onChange(markdown);
+        setRenderVersion(version => version + 1);
+      });
+    },
+  }));
 
   useEffect(() => {
     if (tocOpen) tocPanel.current?.querySelector<HTMLButtonElement>("button")?.focus();
@@ -55,7 +75,10 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       const active = document.activeElement as HTMLElement | null;
       const focused = active && preview.current.contains(active) ? { key: active.dataset.resizeKey, edge: active.dataset.resizeEdge } : null;
       const currentMarkdown = editorMarkdown(preview.current);
-      if (document.activeElement !== preview.current || currentMarkdown !== value) preview.current.innerHTML = safeMarkdownHtml(value, document);
+      if (document.activeElement !== preview.current || currentMarkdown !== value) {
+        preview.current.innerHTML = safeMarkdownHtml(value, document);
+        edited.current = false;
+      }
       separateEditorImages(preview.current);
       const rendered = Array.from(preview.current.querySelectorAll<HTMLElement>("h1, h2"));
       for (const node of rendered) delete node.dataset.tocIndex;
@@ -77,7 +100,7 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       }
       return cleanup;
     }
-  }, [value, imageWidths, onImageResize]);
+  }, [value, imageWidths, onImageResize, renderVersion]);
 
   useEffect(() => {
     const root = preview.current;
@@ -112,6 +135,7 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
 
   function editRendered(event: FormEvent<HTMLDivElement>) {
     if ((event.nativeEvent as InputEvent).isComposing) return;
+    edited.current = true;
     onChange(editorMarkdown(event.currentTarget));
   }
 
@@ -124,14 +148,6 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
   }
 
   function interpretEnter(event: React.KeyboardEvent<HTMLDivElement>) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !event.nativeEvent.isComposing) {
-      const root = event.currentTarget;
-      const markdown = editorMarkdown(root, true);
-      root.blur();
-      flushSync(() => onChange(markdown));
-      // The window save handler runs next, using the updated draft.
-      return;
-    }
     const selectionNow = window.getSelection();
     if (selectedImage.current && !editorImageSelected(selectedImage.current, selectionNow)) {
       selectedImage.current = null;
