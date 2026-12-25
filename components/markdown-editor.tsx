@@ -57,13 +57,15 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       const currentMarkdown = editorMarkdown(preview.current);
       if (document.activeElement !== preview.current || currentMarkdown !== value) preview.current.innerHTML = safeMarkdownHtml(value, document);
       separateEditorImages(preview.current);
-      const rendered = Array.from(preview.current.querySelectorAll("h1"));
+      const rendered = Array.from(preview.current.querySelectorAll<HTMLElement>("h1, h2"));
+      for (const node of rendered) delete node.dataset.tocIndex;
       let start = 0;
       markdownHeadings(value).forEach((heading, index) => {
         const template = document.createElement("template");
         template.innerHTML = safeMarkdownHtml(heading.source, document);
-        const html = template.content.querySelector("h1")?.innerHTML;
-        const found = rendered.findIndex((node, i) => i >= start && node.innerHTML === html);
+        const tag = `h${heading.level}`;
+        const html = template.content.querySelector(tag)?.innerHTML;
+        const found = rendered.findIndex((node, i) => i >= start && node.matches(tag) && !node.closest("blockquote") && node.innerHTML === html);
         if (found >= 0) { rendered[found].dataset.tocIndex = String(index); start = found + 1; }
       });
       scrollToHeading();
@@ -339,7 +341,14 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       <button type="button" className="study-toc-backdrop" aria-label="目次を閉じる" onClick={() => { setTocOpen(false); tocButton.current?.focus(); }}/>
       <nav ref={tocPanel} id="markdown-toc" className="study-toc-panel" aria-label="Markdownの目次">
         <div className="study-toc-heading"><strong>目次</strong><button type="button" aria-label="目次を閉じる" onClick={() => { setTocOpen(false); tocButton.current?.focus(); }}><X size={18}/></button></div>
-        {headings.length ? <ol>{headings.map((heading, index) => <li key={index}><button type="button" onClick={() => jump(index)}>{heading.text}</button></li>)}</ol> : <p>「# 見出し」を追加すると、ここに表示されます。</p>}
+        {headings.length ? <ol>{headings.map((heading, index) =>
+          <li key={index} data-level={heading.level}>
+            <button type="button" onClick={() => jump(index)}>
+              <span className="sr-only">{heading.level === 1 ? "大見出し" : "小見出し"} </span>
+              {heading.text}
+            </button>
+          </li>
+        )}</ol> : <p>「# 見出し」や「## 小見出し」を追加すると、ここに表示されます。</p>}
       </nav>
     </div>}
     <div className="study-editor-panel" data-state="active">

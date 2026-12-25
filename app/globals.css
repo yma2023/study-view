@@ -258,6 +258,8 @@
 .study-toc-heading button{display:grid;place-items:center;width:44px;height:44px}
 .study-toc-panel ol{list-style:none;margin:0;padding:0}
 .study-toc-panel li button{display:block;text-align:left;width:100%;min-height:44px;padding:10px 12px;border-bottom:1px solid #e5e7eb;overflow-wrap:anywhere;color:#355579}
+.study-toc-panel li[data-level="1"] button{font-weight:700;color:#284b7a;background:#f3f7fe}
+.study-toc-panel li[data-level="2"] button{padding-left:32px;font-size:13px}
 .study-toc-panel li button:hover{background:#edf4fd}
 .study-toc-panel p{font-size:13px;padding:8px;line-height:1.8;color:#64748b}
 .study-toc-toggle:focus-visible,.study-toc-panel button:focus-visible{outline:2px solid #3569b5;outline-offset:-2px}
