@@ -154,3 +154,24 @@ test("explicit save interprets inline markers but keeps escapes inside code unto
   assert.match(renderMarkdown(markdown), /<strong>太字<\/strong>/);
   assert.ok(markdown.includes("\\* literal and `code`"));
 });
+
+test("only closed, unlabelled triple backticks opt into note formatting", () => {
+  const source = ['```', '- **重要**', '```', '', '```js', '- **literal**', '```', '', '~~~', '- **literal**', '~~~', '', '```', '途中'].join('\n');
+  const html = renderMarkdown(source, true);
+  assert.equal(html.match(/language-study-note-fence/g)?.length, 1);
+  assert.match(html, /language-js">- \*\*literal\*\*/);
+  assert.match(html, /<pre><code>- \*\*literal\*\*/);
+  assert.doesNotMatch(html, /```study-note-fence/);
+});
+
+test("formatted note fences retain bullet markers, indentation, bold and literal characters after editing", () => {
+  const marker = value => el("span", [text("•")], { "data-bullet": value });
+  const code = el("code", [
+    marker("-"), text(" "), el("strong", [text("重要")]), text("\n  "),
+    marker("*"), text(" 次\n\n"), marker("+"), text(" <tag> \\*そのまま"),
+  ], { "data-note-fence": "" });
+  const root = el("div", [el("pre", [code])]);
+  for (const explicit of [true, false]) {
+    assert.equal(editorMarkdown(root, explicit), "```\n- **重要**\n  * 次\n\n+ <tag> \\*そのまま\n```");
+  }
+});

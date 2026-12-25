@@ -6,20 +6,25 @@ const converter = new showdown.Converter({
   simpleLineBreaks: true, noHeaderId: true, literalMidWordUnderscores: true, requireSpaceBeforeHeadingText: true,
 });
 
-export const renderMarkdown = (markdown: string) => {
-  let fence: { character: string; length: number } | null = null;
-  const literalNumbers = markdown.split("\n").map(line => {
+export const renderMarkdown = (markdown: string, markNoteFences = false) => {
+  let fence: { character: string; length: number; start: number } | null = null;
+  const lines = markdown.split("\n");
+  lines.forEach((line, index) => {
     const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/);
     if (marker) {
       const run = marker[1];
-      if (!fence) fence = { character: run[0], length: run.length };
-      else if (run[0] === fence.character && run.length >= fence.length && !line.slice(marker[0].length).trim()) fence = null;
-      return line;
+      if (!fence) {
+        fence = { character: run[0], length: run.length, start: index };
+      } else if (run[0] === fence.character && run.length >= fence.length && !line.slice(marker[0].length).trim()) {
+        if (markNoteFences && lines[fence.start].trim() === "```") lines[fence.start] = "```study-note-fence";
+        fence = null;
+      }
+      return;
     }
-    if (fence || /^(?: {4}|\t)/.test(line)) return line;
-    return line.replace(/^(\s{0,3}\d+)\.(?=\s)/, "$1\\.");
-  }).join("\n");
-  return converter.makeHtml(literalNumbers);
+    if (fence || /^(?: {4}|\t)/.test(line)) return;
+    lines[index] = line.replace(/^(\s{0,3}\d+)\.(?=\s)/, "$1\\.");
+  });
+  return converter.makeHtml(lines.join("\n"));
 };
 
 export function markdownImage(image: NoteImage) {
@@ -42,7 +47,7 @@ export function safeMarkdownUrl(value: string, image = false) {
 // Markdown may contain raw HTML. Only keep the elements and attributes the editor supports.
 export function safeMarkdownHtml(markdown: string, document: Document) {
   const template = document.createElement("template");
-  template.innerHTML = renderMarkdown(markdown);
+  template.innerHTML = renderMarkdown(markdown, true);
   const allowed = new Set(["P", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "STRONG", "B", "EM", "I", "DEL", "S", "CODE", "PRE", "BLOCKQUOTE", "UL", "OL", "LI", "A", "IMG", "HR", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD"]);
   const blocked = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "BUTTON", "TEMPLATE"]);
   for (const element of Array.from(template.content.querySelectorAll("*"))) {
@@ -63,7 +68,49 @@ export function safeMarkdownHtml(markdown: string, document: Document) {
     }
     if (element.tagName === "A" && !safeMarkdownUrl(element.getAttribute("href") ?? "")) element.removeAttribute("href");
   }
+  for (const code of template.content.querySelectorAll<HTMLElement>("pre > code.language-study-note-fence")) {
+    code.removeAttribute("class");
+    code.dataset.noteFence = "";
+    formatNoteCode(code, (code.textContent ?? "").replace(/\n$/, ""));
+  }
   return template.innerHTML;
+}
+
+// Keep the contents literal except for bullet markers and bold. Never parse
+// code as HTML, even when it contains tags or Markdown links.
+export function formatNoteCode(code: HTMLElement, source: string) {
+  const doc = code.ownerDocument;
+  const fragment = doc.createDocumentFragment();
+  for (const [index, line] of source.split("\n").entries()) {
+    if (index) fragment.append("\n");
+    const bullet = line.match(/^([ \t]*)([-*+])([ \t]+)/);
+    let start = 0;
+    if (bullet) {
+      const marker = doc.createElement("span");
+      marker.dataset.bullet = bullet[2];
+      marker.textContent = "•";
+      fragment.append(bullet[1], marker, bullet[3]);
+      start = bullet[0].length;
+    }
+    for (const match of line.matchAll(/(?<!\\)\*\*(?!\s)(.+?)(?<!\s)\*\*/g)) {
+      const strong = doc.createElement("strong");
+      strong.textContent = match[1];
+      fragment.append(line.slice(start, match.index), strong);
+      start = match.index + match[0].length;
+    }
+    fragment.append(line.slice(start));
+  }
+  code.replaceChildren(fragment);
+}
+
+export function noteCodeSource(node: Node): string {
+  if (node.nodeType === 3) return node.textContent ?? "";
+  const el = node as HTMLElement;
+  if (el.tagName === "BR") return "\n";
+  const text = Array.from(node.childNodes).map(noteCodeSource).join("");
+  if (el.tagName === "SPAN" && el.hasAttribute("data-bullet")) return text.replace("•", el.getAttribute("data-bullet")!);
+  if ((el.tagName === "STRONG" || el.tagName === "B") && text) return "**" + text + "**";
+  return text;
 }
 
 /** Read visible editable lines without carrying bold/italic into Markdown syntax. */
@@ -134,9 +181,9 @@ export function editorMarkdown(root: Node, interpretInline = false): string {
     const tag = el.tagName.toLowerCase();
     if (tag === "pre") {
       const code = el.querySelector("code");
-      const text = (code ?? el).textContent ?? "";
+      const text = code?.hasAttribute("data-note-fence") ? noteCodeSource(code) : (code ?? el).textContent ?? "";
       const language = code?.className.match(/language-([\w+-]+)/)?.[1] ?? "";
-      const fence = "`".repeat(Math.max(3, ...Array.from(text.matchAll(/`+/g), match => match[0].length + 1)));
+      const fence = "`".repeat(Math.max(3, ...Array.from(text.matchAll(/^ {0,3}(`+)[ \t]*$/gm), match => match[1].length + 1)));
       return `${fence}${language}\n${text}\n${fence}\n\n`;
     }
     if (tag === "img") return markdownImage({ url: el.getAttribute("src") ?? "", name: el.getAttribute("alt") ?? "画像" });

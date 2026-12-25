@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode, type 
 import { flushSync } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { markdownHeadings } from "@/lib/markdown-headings";
-import { editorMarkdown, editorFenceAt, safeMarkdownHtml } from "@/lib/markdown";
+import { editorMarkdown, editorFenceAt, formatNoteCode, noteCodeSource, safeMarkdownHtml } from "@/lib/markdown";
 import { separateEditorImages, editorImageSelected, protectEditorImageBoundary } from "@/lib/editor-images";
 import { attachImageResizers } from "@/lib/image-resize";
 import type { NoteImage } from "@/lib/notes";
@@ -210,9 +210,21 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       event.preventDefault();
       const before = range.cloneRange(); before.selectNodeContents(pre); before.setEnd(range.startContainer, range.startOffset);
       const after = range.cloneRange(); after.selectNodeContents(pre); after.setStart(range.startContainer, range.startOffset);
-      if (before.toString().endsWith("\n") && !after.toString()) {
+      const note = pre.querySelector<HTMLElement>("code[data-note-fence]");
+      if (note && !after.toString() && !before.toString().endsWith("\n")) {
+        const source = noteCodeSource(note);
+        const line = source.slice(source.lastIndexOf("\n") + 1);
+        const bullet = line.match(/^[ \t]*[-*+][ \t]+/);
+        const next = bullet && !line.slice(bullet[0].length).trim()
+          ? source.slice(0, -line.length)
+          : source + "\n" + (bullet?.[0] ?? "");
+        formatNoteCode(note, next);
+        range.selectNodeContents(note); range.collapse(false);
+        selection.removeAllRanges(); selection.addRange(range);
+      } else if (before.toString().endsWith("\n") && !after.toString()) {
         const code = pre.querySelector("code") ?? pre;
-        code.textContent = (code.textContent ?? "").replace(/\n$/, "");
+        if (note) formatNoteCode(note, noteCodeSource(note).replace(/\n$/, ""));
+        else code.textContent = (code.textContent ?? "").replace(/\n$/, "");
         const next = document.createElement("p"); next.appendChild(document.createElement("br"));
         pre.parentNode!.insertBefore(next, pre.nextSibling);
         range.setStart(next, 0); range.collapse(true);
@@ -274,6 +286,11 @@ export function MarkdownEditor({ titleControl, value, imageWidths, onImageResize
       }
     }
     if (!/^(#{1,6} |---+$|[-*] )|\*\*.+\*\*/.test(text)) return;
+    // Wait for the closing fence before interpreting individual lines.
+    for (let previous = block.previousElementSibling; previous; previous = previous.previousElementSibling) {
+      if (previous.matches("pre,ul,ol,table")) break;
+      if (/^ {0,3}(`{3,}|~{3,})/.test(previous.textContent ?? "")) return;
+    }
     event.preventDefault();
     const template = document.createElement("template");
     template.innerHTML = safeMarkdownHtml(text, document);
